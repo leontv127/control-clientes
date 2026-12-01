@@ -232,7 +232,7 @@
       white-space: nowrap;
     }
 
-    /* Lista en línea con columnas alineadas aunque falten datos */
+    /* Lista en línea corrido a la izquierda y botones bien acomodados */
     .clientes-lineas {
       display: flex;
       flex-direction: column;
@@ -259,7 +259,7 @@
     .fila-datos {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex: 1 1 auto;
       min-width: 0;
       font-size: 13px;
@@ -269,8 +269,8 @@
       font-weight: 700;
       font-size: 14px;
       color: var(--text-main);
-      flex: 0 0 130px;
-      min-width: 130px;
+      flex: 0 1 115px;
+      min-width: 72px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -278,8 +278,8 @@
 
     .dato-usuario {
       color: var(--text-muted);
-      flex: 0 0 140px;
-      min-width: 140px;
+      flex: 0 1 155px;
+      min-width: 90px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -288,25 +288,20 @@
     .servicio-pill {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       font-weight: 700;
       font-size: 12px;
       padding: 3px 9px;
       border-radius: 999px;
       border: 1px solid transparent;
       white-space: nowrap;
-      flex: 0 0 110px;
-      min-width: 110px;
-      text-align: center;
+      flex: 0 0 auto;
     }
 
     .dato-fecha {
       color: var(--text-main);
-      flex: 0 0 90px;
-      min-width: 90px;
+      flex: 0 0 auto;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
-      text-align: center;
     }
 
     .dato-nota {
@@ -316,11 +311,8 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 8px;
       padding: 3px 8px;
-      flex: 0 1 180px;
-      min-width: 100px;
-      min-height: 24px;
-      display: inline-flex;
-      align-items: center;
+      flex: 0 1 190px;
+      min-width: 85px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -340,9 +332,7 @@
       border-radius: 999px;
       white-space: nowrap;
       text-transform: uppercase;
-      flex: 0 0 85px;
-      min-width: 85px;
-      text-align: center;
+      flex: 0 0 auto;
     }
 
     .badge-activos { background: var(--verde-bg); color: var(--verde-texto); }
@@ -780,7 +770,9 @@
 
         const notaTexto = String(cliente.notas || '').trim();
         const notaClase = esNotaAlerta(notaTexto) ? 'dato-nota nota-alerta' : 'dato-nota';
-        const notaHtml = `<span class="${notaClase}" title="${escaparHTML(notaTexto)}">${escaparHTML(notaTexto)}</span>`;
+        const notaHtml = notaTexto
+          ? `<span class="${notaClase}" title="${escaparHTML(notaTexto)}">${escaparHTML(notaTexto)}</span>`
+          : '';
 
         return `
           <div class="cliente-fila estado-${est}">
