@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Digital - Mis Clientes (PC 3)</title>
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-panel: #111623;
+      --bg-input: #171e30;
+      --border: #25304a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --verde-bg: rgba(16, 185, 129, 0.12);
+      --verde-borde: rgba(16, 185, 129, 0.42);
+      --verde-texto: #6ee7b7;
+      --amarillo-bg: rgba(245, 158, 11, 0.12);
+      --amarillo-borde: rgba(245, 158, 11, 0.42);
+      --amarillo-texto: #fcd34d;
+      --rojo-bg: rgba(239, 68, 68, 0.12);
+      --rojo-borde: rgba(239, 68, 68, 0.42);
+      --rojo-texto: #fca5a5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding: 20px;
+      line-height: 1.4;
+    }
+
+    .contenedor {
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* Encabezado */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-descargar { background: #10b981; }
+    .btn-cargar { background: #f59e0b; color: #111827; }
+    .btn-guardar { background: var(--accent); width: 100%; padding: 11px; font-size: 14px; }
+    .btn-guardar:hover { background: var(--accent-hover); }
+
+    /* Tarjetas de resumen con tonos y filtro */
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      text-align: left;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 62px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stat-linea {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .stat-linea strong {
+      font-size: 22px;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .tono-neutro {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .tono-verde {
+      background: var(--verde-bg);
+      border: 1.5px solid var(--verde-borde);
+      color: var(--verde-texto);
+    }
+
+    .tono-amarillo {
+      background: var(--amarillo-bg);
+      border: 1.5px solid var(--amarillo-borde);
+      color: var(--amarillo-texto);
+    }
+
+    .tono-rojo {
+      background: var(--rojo-bg);
+      border: 1.5px solid var(--rojo-borde);
+      color: var(--rojo-texto);
+    }
+
+    .stat-card.activa {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .tono-verde.activa { border-color: #34d399; }
+    .tono-amarillo.activa { border-color: #fbbf24; }
+    .tono-rojo.activa { border-color: #f87171; }
+    .tono-neutro.activa { border-color: #94a3b8; }
+
+    /* Layout 2 columnas para PC */
+    .layout-pc {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+
+    .campo {
+      margin-bottom: 11px;
+    }
+
+    .campo label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .campo input, .campo select, .buscador input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .campo input:focus, .campo select:focus, .buscador input:focus {
+      border-color: var(--accent);
+    }
+
+    .barra-superior-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .buscador {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .filtro-info {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+
+    /* Lista en línea corrido a la izquierda y botones bien acomodados */
+    .clientes-lineas {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .cliente-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left-width: 5px;
+      border-radius: 12px;
+      padding: 9px 12px 9px 10px;
+    }
+
+    .cliente-fila.estado-activos { border-left-color: #10b981; }
+    .cliente-fila.estado-por-vencer { border-left-color: #f59e0b; }
+    .cliente-fila.estado-vencidos { border-left-color: #ef4444; }
+
+    .fila-datos {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 13px;
+    }
+
+    .dato-nombre {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      flex: 0 1 115px;
+      min-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dato-usuario {
+      color: var(--text-muted);
+      flex: 0 1 155px;
+      min-width: 90px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .servicio-pill {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .dato-fecha {
+      color: var(--text-main);
+      flex: 0 0 auto;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dato-nota {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 3px 8px;
+      flex: 0 1 190px;
+      min-width: 85px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dato-nota.nota-alerta {
+      background: #dc2626;
+      border-color: #fca5a5;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-transform: uppercase;
+      flex: 0 0 auto;
+    }
+
+    .badge-activos { background: var(--verde-bg); color: var(--verde-texto); }
+    .badge-por-vencer { background: var(--amarillo-bg); color: var(--amarillo-texto); }
+    .badge-vencidos { background: var(--rojo-bg); color: var(--rojo-texto); }
+
+    .fila-acciones {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fila-acciones button {
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .btn-30d { background: #2563eb; }
+    .btn-wa { background: #16a34a; }
+    .btn-editar { background: #d97706; color: #111827; }
+    .btn-eliminar { background: #dc2626; }
+
+    .vacio {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    @media (max-width: 1140px) {
+      .cliente-fila {
+        flex-wrap: wrap;
+      }
+      .fila-datos {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .resumen-grid { grid-template-columns: repeat(2, 1fr); }
+      .layout-pc { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <header class="header">
+      <div class="brand">
+        <div>
+          <h1>Mis Clientes · PC 3</h1>
+          <span>Panel PC 3 · Notas y colores por servicio</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-descargar" onclick="descargarBackup()">Descargar Backup</button>
+        <button type="button" class="btn-cargar" onclick="document.getElementById('inputBackup').click()">Cargar Backup</button>
+        <input type="file" id="inputBackup" accept=".json,application/json" style="display:none" onchange="cargarBackup(event)" />
+      </div>
+    </header>
+
+    <section class="resumen-grid" aria-label="Resumen de clientes">
+      <button type="button" class="stat-card tono-neutro activa" data-filtro="todos" onclick="seleccionarFiltro('todos')">
+        <span class="stat-linea">Clientes: <strong id="total-clientes">0</strong></span>
+      </button>
+
+      <button type="button" class="stat-card tono-amarillo" data-filtro="por-vencer" onclick="seleccionarFiltro('por-vencer')">
+        <span class="stat-linea">Por vencer: <strong id="clientes-por-vencer">0</strong></span>
+      </button>
+
+      <button type="button" class="stat-card tono-verde" data-filtro="activos" onclick="seleccionarFiltro('activos')">
+        <span class="stat-linea">Activos: <strong id="clientes-activos">0</strong></span>
+      </button>
+
+      <button type="button" class="stat-card tono-rojo" data-filtro="vencidos" onclick="seleccionarFiltro('vencidos')">
+        <span class="stat-linea">Vencidos: <strong id="clientes-vencidos">0</strong></span>
+      </button>
+    </section>
+
+    <main class="layout-pc">
+      <aside class="panel">
+        <h2 id="titulo-formulario">Agregar nuevo cliente</h2>
+        <form id="formCliente" onsubmit="guardarCliente(event)">
+          <input type="hidden" id="editIndex" value="" />
+
+          <div class="campo">
+            <label for="nombre">Nombre completo *</label>
+            <input type="text" id="nombre" required placeholder="Ej. Juan Pérez" />
+          </div>
+
+          <div class="campo">
+            <label for="usuario">Usuario</label>
+            <input type="text" id="usuario" placeholder="Ej. usuario@u2.com" />
+          </div>
+
+          <div class="campo">
+            <label for="servicio">Servicio</label>
+            <select id="servicio" onchange="manejarCambioServicio()">
+              <option value="">Seleccionar servicio...</option>
+              <option value="AURIX TV">AURIX TV</option>
+              <option value="STELLA TV">STELLA TV</option>
+              <option value="MIA TV">MIA TV</option>
+              <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="vencimiento">Fecha de vencimiento *</label>
+            <input type="date" id="vencimiento" required />
+          </div>
+
+          <div class="campo">
+            <label for="whatsapp">WhatsApp (ej. 549343...)</label>
+            <input type="text" id="whatsapp" placeholder="549343..." />
+          </div>
+
+          <div class="campo">
+            <label for="notas">Notas (opcional)</label>
+            <input type="text" id="notas" placeholder="Ej. Paga 5-6 de cada mes / DEBE" />
+          </div>
+
+          <button type="submit" class="btn-guardar" id="btnGuardar">Guardar Cliente</button>
+        </form>
+      </aside>
+
+      <section class="panel">
+        <div class="barra-superior-lista">
+          <div class="buscador">
+            <input type="search" id="buscador" placeholder="Buscar cliente por nombre, usuario, servicio o notas..." oninput="renderizar()" />
+          </div>
+          <div class="filtro-info" id="filtroInfo">Clientes: 0</div>
+        </div>
+
+        <div class="clientes-lineas" id="listaClientes"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tvdigital_clientes_pc3_v1';
+    const SERVICIOS_KEY = 'tvdigital_servicios_pc3_v1';
+    const SERVICIOS_BASE = ['AURIX TV', 'STELLA TV', 'MIA TV'];
+
+    const PALETA_AZAR = [
+      { bg: 'rgba(168, 85, 247, 0.24)', border: '#c084fc', text: '#f3e8ff' },
+      { bg: 'rgba(249, 115, 22, 0.24)', border: '#fb923c', text: '#ffedd5' },
+      { bg: 'rgba(234, 179, 8, 0.24)',  border: '#facc15', text: '#fef9c3' },
+      { bg: 'rgba(20, 184, 166, 0.24)', border: '#2dd4bf', text: '#ccfbf1' },
+      { bg: 'rgba(244, 63, 94, 0.24)',  border: '#fb7185', text: '#ffe4e6' },
+      { bg: 'rgba(99, 102, 241, 0.24)', border: '#818cf8', text: '#e0e7ff' },
+      { bg: 'rgba(132, 204, 22, 0.24)', border: '#a3e635', text: '#ecfccb' },
+      { bg: 'rgba(6, 182, 212, 0.24)',  border: '#22d3ee', text: '#cffafe' }
+    ];
+
+    let clientes = [];
+    let serviciosDisponibles = [...SERVICIOS_BASE];
+    let filtroActual = 'todos';
+
+    function obtenerEstiloServicio(nombreServicio) {
+      const limpio = String(nombreServicio || '').trim();
+      const clave = limpio.toUpperCase();
+
+      if (!limpio) {
+        return {
+          bg: 'rgba(148, 163, 184, 0.14)',
+          border: 'rgba(148, 163, 184, 0.35)',
+          text: '#cbd5e1'
+        };
+      }
+
+      if (clave === 'AURIX TV' || clave === 'AURIX') {
+        return {
+          bg: 'rgba(37, 99, 235, 0.30)',
+          border: '#3b82f6',
+          text: '#dbeafe'
+        };
+      }
+
+      if (clave === 'STELLA TV' || clave === 'STELLA') {
+        return {
+          bg: 'rgba(219, 39, 119, 0.30)',
+          border: '#ec4899',
+          text: '#fce7f3'
+        };
+      }
+
+      if (clave === 'MIA TV' || clave === 'MIA') {
+        return {
+          bg: 'rgba(16, 185, 129, 0.28)',
+          border: '#10b981',
+          text: '#d1fae5'
+        };
+      }
+
+      let hash = 0;
+      for (let i = 0; i < clave.length; i++) {
+        hash = (hash * 31 + clave.charCodeAt(i)) >>> 0;
+      }
+      return PALETA_AZAR[hash % PALETA_AZAR.length];
+    }
+
+    function cargarServicios() {
+      let extra = [];
+      try {
+        const raw = localStorage.getItem(SERVICIOS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) extra = parsed;
+        }
+      } catch (e) {
+        extra = [];
+      }
+
+      const combinados = [...SERVICIOS_BASE];
+      [...extra, ...clientes.map(c => c.servicio)].forEach(s => {
+        const limpio = String(s || '').trim();
+        if (limpio && !combinados.includes(limpio)) {
+          combinados.push(limpio);
+        }
+      });
+
+      serviciosDisponibles = combinados;
+      renderizarOpcionesServicio('');
+    }
+
+    function guardarServiciosExtra() {
+      const extra = serviciosDisponibles.filter(s => !SERVICIOS_BASE.includes(s));
+      localStorage.setItem(SERVICIOS_KEY, JSON.stringify(extra));
+    }
+
+    function renderizarOpcionesServicio(valorSeleccionado = '') {
+      const select = document.getElementById('servicio');
+      if (!select) return;
+
+      const opciones = serviciosDisponibles.map(s =>
+        `<option value="${escaparHTML(s)}">${escaparHTML(s)}</option>`
+      ).join('');
+
+      select.innerHTML = `
+        <option value="">Seleccionar servicio...</option>
+        ${opciones}
+        <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
+      `;
+
+      select.value = valorSeleccionado && serviciosDisponibles.includes(valorSeleccionado) ? valorSeleccionado : '';
+    }
+
+    function manejarCambioServicio() {
+      const select = document.getElementById('servicio');
+      if (!select || select.value !== '__nuevo_servicio__') return;
+
+      const nombreNuevo = prompt('Escribí el nombre del nuevo servicio o combo:');
+      const limpio = String(nombreNuevo || '').trim();
+
+      if (!limpio) {
+        select.value = '';
+        return;
+      }
+
+      if (!serviciosDisponibles.includes(limpio)) {
+        serviciosDisponibles.push(limpio);
+        guardarServiciosExtra();
+      }
+
+      renderizarOpcionesServicio(limpio);
+    }
+
+    function cargarClientesLocales() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          clientes = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        clientes = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        clientes = [];
+      }
+    }
+
+    function persistirLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clientes));
+    }
+
+    function obtenerDiasRestantes(fechaStr) {
+      if (!fechaStr) return -9999;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+
+      const partes = String(fechaStr).split('-');
+      if (partes.length !== 3) return -9999;
+      const venc = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+      venc.setHours(0, 0, 0, 0);
+
+      return Math.round((venc - hoy) / (1000 * 60 * 60 * 24));
+    }
+
+    function obtenerEstado(fechaStr) {
+      const diffDias = obtenerDiasRestantes(fechaStr);
+      if (diffDias < 0) return 'vencidos';
+      if (diffDias <= 2) return 'por-vencer';
+      return 'activos';
+    }
+
+    function prioridadEstado(estado) {
+      if (estado === 'por-vencer') return 0;
+      if (estado === 'activos') return 1;
+      return 2;
+    }
+
+    function etiquetaEstado(estado) {
+      if (estado === 'por-vencer') return 'Por vencer';
+      if (estado === 'vencidos') return 'Vencido';
+      return 'Activo';
+    }
+
+    function esNotaAlerta(nota) {
+      return /\b(debe|deuda|pendiente|no paga)\b/i.test(String(nota || ''));
+    }
+
+    function actualizarContadores() {
+      let activos = 0;
+      let porVencer = 0;
+      let vencidos = 0;
+
+      clientes.forEach(c => {
+        const est = obtenerEstado(c.vencimiento);
+        if (est === 'vencidos') {
+          vencidos++;
+        } else if (est === 'por-vencer') {
+          porVencer++;
+        } else {
+          activos++;
+        }
+      });
+
+      document.getElementById('total-clientes').textContent = clientes.length;
+      document.getElementById('clientes-por-vencer').textContent = porVencer;
+      document.getElementById('clientes-activos').textContent = activos;
+      document.getElementById('clientes-vencidos').textContent = vencidos;
+    }
+
+    function seleccionarFiltro(nuevoFiltro) {
+      if (filtroActual === nuevoFiltro && nuevoFiltro !== 'todos') {
+        filtroActual = 'todos';
+      } else {
+        filtroActual = nuevoFiltro;
+      }
+
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.classList.toggle('activa', card.dataset.filtro === filtroActual);
+      });
+
+      renderizar();
+    }
+
+    function escaparHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderizar() {
+      actualizarContadores();
+
+      const consulta = (document.getElementById('buscador').value || '').trim().toLowerCase();
+      const contenedor = document.getElementById('listaClientes');
+
+      const filtrados = clientes.map((c, idx) => ({ cliente: c, idx }))
+        .filter(({ cliente }) => {
+          const est = obtenerEstado(cliente.vencimiento);
+          if (filtroActual === 'por-vencer' && est !== 'por-vencer') return false;
+          if (filtroActual === 'activos' && est !== 'activos') return false;
+          if (filtroActual === 'vencidos' && est !== 'vencidos') return false;
+
+          if (!consulta) return true;
+          const texto = [cliente.nombre, cliente.usuario, cliente.servicio, cliente.whatsapp, cliente.notas]
+            .join(' ').toLowerCase();
+          return texto.includes(consulta);
+        })
+        .sort((a, b) => {
+          const estA = obtenerEstado(a.cliente.vencimiento);
+          const estB = obtenerEstado(b.cliente.vencimiento);
+          const prioDiff = prioridadEstado(estA) - prioridadEstado(estB);
+          if (prioDiff !== 0) return prioDiff;
+          return obtenerDiasRestantes(a.cliente.vencimiento) - obtenerDiasRestantes(b.cliente.vencimiento);
+        });
+
+      const etiquetas = {
+        'todos': 'Clientes',
+        'por-vencer': 'Por vencer',
+        'activos': 'Activos',
+        'vencidos': 'Vencidos'
+      };
+      const tituloActual = etiquetas[filtroActual] || 'Clientes';
+      document.getElementById('filtroInfo').textContent = `${tituloActual}: ${filtrados.length}`;
+
+      if (filtrados.length === 0) {
+        contenedor.innerHTML = `<div class="vacio">No hay clientes para mostrar en esta vista.<br>Podés agregar uno a la izquierda o tocar "Cargar Backup".</div>`;
+        return;
+      }
+
+      contenedor.innerHTML = filtrados.map(({ cliente, idx }) => {
+        const est = obtenerEstado(cliente.vencimiento);
+        const telLimpio = String(cliente.whatsapp || '').replace(/\D/g, '');
+        const waBtn = telLimpio
+          ? `<button type="button" class="btn-wa" onclick="abrirWhatsApp(${idx})">WhatsApp</button>`
+          : '';
+
+        const srvEstilo = obtenerEstiloServicio(cliente.servicio);
+        const srvBadge = `<span class="servicio-pill" style="background:${srvEstilo.bg};border-color:${srvEstilo.border};color:${srvEstilo.text}">${escaparHTML(cliente.servicio || 'Sin servicio')}</span>`;
+
+        const notaTexto = String(cliente.notas || '').trim();
+        const notaClase = esNotaAlerta(notaTexto) ? 'dato-nota nota-alerta' : 'dato-nota';
+        const notaHtml = notaTexto
+          ? `<span class="${notaClase}" title="${escaparHTML(notaTexto)}">${escaparHTML(notaTexto)}</span>`
+          : '';
+
+        return `
+          <div class="cliente-fila estado-${est}">
+            <div class="fila-datos">
+              <span class="dato-nombre" title="${escaparHTML(cliente.nombre)}">${escaparHTML(cliente.nombre)}</span>
+              <span class="dato-usuario" title="${escaparHTML(cliente.usuario || '')}">${escaparHTML(cliente.usuario || 'Sin usuario')}</span>
+              ${srvBadge}
+              <span class="dato-fecha">${escaparHTML(cliente.vencimiento || 'Sin fecha')}</span>
+              ${notaHtml}
+              <span class="badge badge-${est}">${etiquetaEstado(est)}</span>
+            </div>
+            <div class="fila-acciones">
+              <button type="button" class="btn-30d" onclick="sumar30Dias(${idx})">+30d</button>
+              ${waBtn}
+              <button type="button" class="btn-editar" onclick="editarCliente(${idx})">Editar</button>
+              <button type="button" class="btn-eliminar" onclick="eliminarCliente(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function guardarCliente(event) {
+      event.preventDefault();
+      const editIdx = document.getElementById('editIndex').value;
+      const servicioSel = document.getElementById('servicio').value;
+      const servicioFinal = servicioSel === '__nuevo_servicio__' ? '' : servicioSel.trim();
+
+      const nuevo = {
+        nombre: document.getElementById('nombre').value.trim(),
+        usuario: document.getElementById('usuario').value.trim(),
+        servicio: servicioFinal,
+        vencimiento: document.getElementById('vencimiento').value,
+        whatsapp: document.getElementById('whatsapp').value.trim(),
+        notas: document.getElementById('notas').value.trim()
+      };
+
+      if (!nuevo.nombre || !nuevo.vencimiento) return;
+
+      if (editIdx !== '' && clientes[Number(editIdx)]) {
+        clientes[Number(editIdx)] = nuevo;
+      } else {
+        clientes.unshift(nuevo);
+      }
+
+      persistirLocal();
+      limpiarFormulario();
+      renderizar();
+    }
+
+    function editarCliente(idx) {
+      const c = clientes[idx];
+      if (!c) return;
+      document.getElementById('editIndex').value = String(idx);
+      document.getElementById('nombre').value = c.nombre || '';
+      document.getElementById('usuario').value = c.usuario || '';
+      renderizarOpcionesServicio(c.servicio || '');
+      document.getElementById('vencimiento').value = c.vencimiento || '';
+      document.getElementById('whatsapp').value = c.whatsapp || '';
+      document.getElementById('notas').value = c.notas || '';
+      document.getElementById('titulo-formulario').textContent = 'Editar cliente';
+      document.getElementById('btnGuardar').textContent = 'Actualizar Cliente';
+      document.getElementById('nombre').focus();
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('formCliente').reset();
+      document.getElementById('editIndex').value = '';
+      renderizarOpcionesServicio('');
+      document.getElementById('titulo-formulario').textContent = 'Agregar nuevo cliente';
+      document.getElementById('btnGuardar').textContent = 'Guardar Cliente';
+    }
+
+    function sumar30Dias(idx) {
+      const c = clientes[idx];
+      if (!c) return;
+
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+
+      let base = hoy;
+      if (c.vencimiento) {
+        const partes = String(c.vencimiento).split('-');
+        if (partes.length === 3) {
+          const f = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+          f.setHours(0, 0, 0, 0);
+          if (f >= hoy) base = f;
+        }
+      }
+
+      base.setDate(base.getDate() + 30);
+      const yyyy = base.getFullYear();
+      const mm = String(base.getMonth() + 1).padStart(2, '0');
+      const dd = String(base.getDate()).padStart(2, '0');
+      c.vencimiento = `${yyyy}-${mm}-${dd}`;
+
+      persistirLocal();
+      renderizar();
+    }
+
+    function eliminarCliente(idx) {
+      const c = clientes[idx];
+      if (!c) return;
+      if (confirm(`¿Eliminar a "${c.nombre}"?`)) {
+        clientes.splice(idx, 1);
+        persistirLocal();
+        renderizar();
+      }
+    }
+
+    function abrirWhatsApp(idx) {
+      const c = clientes[idx];
+      if (!c) return;
+      const tel = String(c.whatsapp || '').replace(/\D/g, '');
+      if (!tel) return;
+      const msg = encodeURIComponent(`Hola ${c.nombre}, te escribimos de TV Digital por tu servicio (${c.servicio || 'TV'}) con vencimiento ${c.vencimiento || ''}.`);
+      window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
+    }
+
+    function descargarBackup() {
+      const blob = new Blob([JSON.stringify(clientes, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clientes-tvdigital-pc3-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function cargarBackup(event) {
+      const archivo = event.target.files && event.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = function(e) {
+        try {
+          const datos = JSON.parse(e.target.result);
+          const lista = Array.isArray(datos)
+            ? datos
+            : (Array.isArray(datos.clientes) ? datos.clientes : null);
+
+          if (!lista) {
+            alert('El archivo JSON no tiene una lista válida de clientes.');
+            return;
+          }
+
+          clientes = lista.map(item => ({
+            nombre: item.nombre || item.name || '',
+            usuario: item.usuario || item.user || '',
+            servicio: item.servicio || item.service || '',
+            vencimiento: item.vencimiento || item.vence || item.fechaVencimiento || '',
+            whatsapp: item.whatsapp || item.telefono || item.tel || '',
+            notas: item.notas || item.nota || item.notes || ''
+          }));
+
+          persistirLocal();
+          cargarServicios();
+          renderizar();
+          alert(`Se cargaron ${clientes.length} clientes.`);
+        } catch (err) {
+          alert('No se pudo leer el archivo JSON.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      lector.readAsText(archivo);
+    }
+
+    cargarClientesLocales();
+    cargarServicios();
+    renderizar();
+  </script>
+</body>
+</html>
+```[cite: 1]
+
