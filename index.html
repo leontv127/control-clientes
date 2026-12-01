@@ -904,4 +904,63 @@
       const servicioCliente = String(c.servicio || 'TV').trim();
       const fechaFormateada = formatearFechaDDMMAAAA(c.vencimiento || '');
       const estadoActual = obtenerEstado(c.vencimiento);
-      const verboVencimiento = estadoActual === 'vencidos' ? 'venció' : 'vence
+      const verboVencimiento = estadoActual === 'vencidos' ? 'venció' : 'vence';
+      const textoPlano = `AVISO AUTOMATICO: Hola ${nombreCliente}, tu servicio ${servicioCliente} ${verboVencimiento} el ${fechaFormateada} Avisame si querés renovarlo.`;
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(textoPlano)}`, '_blank');
+    }
+
+    function descargarBackup() {
+      const blob = new Blob([JSON.stringify(clientes, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clientes-tvdigital-pc3-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function cargarBackup(event) {
+      const archivo = event.target.files && event.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = function(e) {
+        try {
+          const datos = JSON.parse(e.target.result);
+          const lista = Array.isArray(datos)
+            ? datos
+            : (Array.isArray(datos.clientes) ? datos.clientes : null);
+
+          if (!lista) {
+            alert('El archivo JSON no tiene una lista válida de clientes.');
+            return;
+          }
+
+          clientes = lista.map(item => ({
+            nombre: item.nombre || item.name || '',
+            usuario: item.usuario || item.user || '',
+            servicio: item.servicio || item.service || '',
+            vencimiento: item.vencimiento || item.vence || item.fechaVencimiento || '',
+            whatsapp: item.whatsapp || item.telefono || item.tel || '',
+            notas: item.notas || item.nota || item.notes || ''
+          }));
+
+          persistirLocal();
+          cargarServicios();
+          renderizar();
+          alert(`Se cargaron ${clientes.length} clientes.`);
+        } catch (err) {
+          alert('No se pudo leer el archivo JSON.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      lector.readAsText(archivo);
+    }
+
+    cargarClientesLocales();
+    cargarServicios();
+    renderizar();
+  </script>
+</body>
+</html>
