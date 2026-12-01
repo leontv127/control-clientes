@@ -702,6 +702,20 @@
       }[m]));
     }
 
+    function formatearFechaDDMMAAAA(fechaStr) {
+      if (!fechaStr) return '';
+      const limpio = String(fechaStr).trim();
+      const isoMatch = limpio.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+      }
+      const latMatch = limpio.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+      if (latMatch) {
+        return `${latMatch[1].padStart(2, '0')}/${latMatch[2].padStart(2, '0')}/${latMatch[3]}`;
+      }
+      return limpio;
+    }
+
     function renderizar() {
       actualizarContadores();
 
@@ -752,6 +766,8 @@
         const srvEstilo = obtenerEstiloServicio(cliente.servicio);
         const srvBadge = `<span class="servicio-pill" style="background:${srvEstilo.bg};border-color:${srvEstilo.border};color:${srvEstilo.text}">${escaparHTML(cliente.servicio || 'Sin servicio')}</span>`;
 
+        const fechaVisible = formatearFechaDDMMAAAA(cliente.vencimiento) || 'Sin fecha';
+
         const notaTexto = String(cliente.notas || '').trim();
         const notaClase = esNotaAlerta(notaTexto) ? 'dato-nota nota-alerta' : 'dato-nota';
         const notaHtml = notaTexto
@@ -764,7 +780,7 @@
               <span class="dato-nombre" title="${escaparHTML(cliente.nombre)}">${escaparHTML(cliente.nombre)}</span>
               <span class="dato-usuario" title="${escaparHTML(cliente.usuario || '')}">${escaparHTML(cliente.usuario || 'Sin usuario')}</span>
               ${srvBadge}
-              <span class="dato-fecha">${escaparHTML(cliente.vencimiento || 'Sin fecha')}</span>
+              <span class="dato-fecha">${escaparHTML(fechaVisible)}</span>
               ${notaHtml}
               <span class="badge badge-${est}">${etiquetaEstado(est)}</span>
             </div>
@@ -876,8 +892,13 @@
       if (!c) return;
       const tel = String(c.whatsapp || '').replace(/\D/g, '');
       if (!tel) return;
-      const msg = encodeURIComponent(`Hola ${c.nombre}, te escribimos de TV Digital por tu servicio (${c.servicio || 'TV'}) con vencimiento ${c.vencimiento || ''}.`);
-      window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
+      const nombreCliente = String(c.nombre || '').trim();
+      const servicioCliente = String(c.servicio || 'TV').trim();
+      const fechaFormateada = formatearFechaDDMMAAAA(c.vencimiento || '');
+      const estadoActual = obtenerEstado(c.vencimiento);
+      const verboVencimiento = estadoActual === 'vencidos' ? 'venció' : 'vence';
+      const textoPlano = `AVISO AUTOMATICO: Hola ${nombreCliente}, tu servicio ${servicioCliente} ${verboVencimiento} el ${fechaFormateada} Avisame si querés renovarlo.`;
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(textoPlano)}`, '_blank');
     }
 
     function descargarBackup() {
