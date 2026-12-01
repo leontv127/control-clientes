@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TV Digital - Mis Clientes (PC 3)</title>
+  <title>Control de Clientes</title>
   <style>
     :root {
       --bg-main: #0b0f19;
@@ -63,11 +63,6 @@
     .brand h1 {
       font-size: 21px;
       font-weight: 700;
-    }
-
-    .brand span {
-      font-size: 13px;
-      color: var(--text-muted);
     }
 
     .header-actions {
@@ -394,8 +389,7 @@
     <header class="header">
       <div class="brand">
         <div>
-          <h1>Mis Clientes · PC 3</h1>
-          <span>Panel PC 3 · Notas y colores por servicio</span>
+          <h1>Control de Clientes</h1>
         </div>
       </div>
 
@@ -775,7 +769,7 @@
               <span class="badge badge-${est}">${etiquetaEstado(est)}</span>
             </div>
             <div class="fila-acciones">
-              <button type="button" class="btn-30d" onclick="sumar30Dias(${idx})">+30d</button>
+              <button type="button" class="btn-30d" onclick="renovarUnMes(${idx})">Renovar</button>
               ${waBtn}
               <button type="button" class="btn-editar" onclick="editarCliente(${idx})">Editar</button>
               <button type="button" class="btn-eliminar" onclick="eliminarCliente(${idx})">Eliminar</button>
@@ -836,14 +830,14 @@
       document.getElementById('btnGuardar').textContent = 'Guardar Cliente';
     }
 
-    function sumar30Dias(idx) {
+    function renovarUnMes(idx) {
       const c = clientes[idx];
       if (!c) return;
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
 
-      let base = hoy;
+      let base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
       if (c.vencimiento) {
         const partes = String(c.vencimiento).split('-');
         if (partes.length === 3) {
@@ -853,10 +847,14 @@
         }
       }
 
-      base.setDate(base.getDate() + 30);
-      const yyyy = base.getFullYear();
-      const mm = String(base.getMonth() + 1).padStart(2, '0');
-      const dd = String(base.getDate()).padStart(2, '0');
+      const diaOriginal = base.getDate();
+      const destino = new Date(base.getFullYear(), base.getMonth() + 1, 1);
+      const ultimoDiaMesDestino = new Date(destino.getFullYear(), destino.getMonth() + 1, 0).getDate();
+      destino.setDate(Math.min(diaOriginal, ultimoDiaMesDestino));
+
+      const yyyy = destino.getFullYear();
+      const mm = String(destino.getMonth() + 1).padStart(2, '0');
+      const dd = String(destino.getDate()).padStart(2, '0');
       c.vencimiento = `${yyyy}-${mm}-${dd}`;
 
       persistirLocal();
@@ -937,5 +935,3 @@
   </script>
 </body>
 </html>
-```[cite: 1]
-
