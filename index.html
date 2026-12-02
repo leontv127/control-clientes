@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Control de Clientes</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-main: #0b0f19;
@@ -40,7 +41,37 @@
       margin: 0 auto;
     }
 
-    /* Encabezado */
+    .login-box {
+      max-width: 400px;
+      margin: 70px auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .login-box h1 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .login-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .login-error {
+      background: var(--rojo-bg);
+      border: 1px solid var(--rojo-borde);
+      color: var(--rojo-texto);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
     .header {
       display: flex;
       flex-wrap: wrap;
@@ -65,6 +96,11 @@
       font-weight: 700;
     }
 
+    .usuario-sesion {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     .header-actions {
       display: flex;
       flex-wrap: wrap;
@@ -87,14 +123,19 @@
       transition: opacity 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
     }
 
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     button:active { transform: scale(0.98); }
 
     .btn-descargar { background: #10b981; }
     .btn-cargar { background: #f59e0b; color: #111827; }
+    .btn-salir { background: #334155; }
     .btn-guardar { background: var(--accent); width: 100%; padding: 11px; font-size: 14px; }
     .btn-guardar:hover { background: var(--accent-hover); }
 
-    /* Tarjetas de resumen con tonos y filtro */
     .resumen-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -159,7 +200,6 @@
     .tono-rojo.activa { border-color: #f87171; }
     .tono-neutro.activa { border-color: #94a3b8; }
 
-    /* Layout 2 columnas para PC */
     .layout-pc {
       display: grid;
       grid-template-columns: 300px minmax(0, 1fr);
@@ -232,7 +272,6 @@
       white-space: nowrap;
     }
 
-    /* Lista en línea corrido a la izquierda y botones bien acomodados */
     .clientes-lineas {
       display: flex;
       flex-direction: column;
@@ -269,8 +308,8 @@
       font-weight: 700;
       font-size: 14px;
       color: var(--text-main);
-      flex: 0 1 115px;
-      min-width: 72px;
+      flex: 0 1 130px;
+      min-width: 80px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -278,7 +317,7 @@
 
     .dato-usuario {
       color: var(--text-muted);
-      flex: 0 1 155px;
+      flex: 0 1 150px;
       min-width: 90px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -311,8 +350,8 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 8px;
       padding: 3px 8px;
-      flex: 0 1 190px;
-      min-width: 85px;
+      flex: 0 1 180px;
+      min-width: 80px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -332,7 +371,7 @@
       border-radius: 999px;
       white-space: nowrap;
       text-transform: uppercase;
-      flex: 0 0 auto;
+      flex-shrink: 0;
     }
 
     .badge-activos { background: var(--verde-bg); color: var(--verde-texto); }
@@ -385,11 +424,33 @@
   </style>
 </head>
 <body>
-  <div class="contenedor">
+  <div id="vistaLogin" class="login-box">
+    <h1>Control de Clientes</h1>
+    <p>Iniciá sesión para acceder a tu base de datos en la nube.</p>
+
+    <div id="loginError" class="login-error"></div>
+
+    <form id="formLogin" onsubmit="iniciarSesion(event)">
+      <div class="campo">
+        <label for="loginEmail">Correo electrónico</label>
+        <input type="email" id="loginEmail" required autocomplete="email" placeholder="tu@correo.com" />
+      </div>
+
+      <div class="campo">
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+      </div>
+
+      <button type="submit" class="btn-guardar" id="btnLogin">Ingresar</button>
+    </form>
+  </div>
+
+  <div id="vistaApp" class="contenedor" style="display:none;">
     <header class="header">
       <div class="brand">
         <div>
           <h1>Control de Clientes</h1>
+          <div class="usuario-sesion" id="textoUsuarioSesion"></div>
         </div>
       </div>
 
@@ -397,6 +458,7 @@
         <button type="button" class="btn-descargar" onclick="descargarBackup()">Descargar Backup</button>
         <button type="button" class="btn-cargar" onclick="document.getElementById('inputBackup').click()">Cargar Backup</button>
         <input type="file" id="inputBackup" accept=".json,application/json" style="display:none" onchange="cargarBackup(event)" />
+        <button type="button" class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
       </div>
     </header>
 
@@ -422,7 +484,7 @@
       <aside class="panel">
         <h2 id="titulo-formulario">Agregar nuevo cliente</h2>
         <form id="formCliente" onsubmit="guardarCliente(event)">
-          <input type="hidden" id="editIndex" value="" />
+          <input type="hidden" id="editId" value="" />
 
           <div class="campo">
             <label for="nombre">Nombre completo *</label>
@@ -478,7 +540,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'tvdigital_clientes_pc3_v1';
+    const SUPABASE_URL = 'https://mkhwahrzariuzmcayapy.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_KY2Yu9s-NrAL2RzVREF1Tw_tk4c_Wps';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     const SERVICIOS_KEY = 'tvdigital_servicios_pc3_v1';
     const SERVICIOS_BASE = ['AURIX TV', 'STELLA TV', 'MIA TV'];
 
@@ -496,6 +561,85 @@
     let clientes = [];
     let serviciosDisponibles = [...SERVICIOS_BASE];
     let filtroActual = 'todos';
+    let sesionActual = null;
+    let cargandoDatos = false;
+
+    function mostrarErrorLogin(msg) {
+      const el = document.getElementById('loginError');
+      el.textContent = msg;
+      el.style.display = msg ? 'block' : 'none';
+    }
+
+    async function iniciarSesion(event) {
+      event.preventDefault();
+      mostrarErrorLogin('');
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          mostrarErrorLogin('Correo o contraseña incorrectos.');
+          return;
+        }
+        await aplicarSesion(data.session);
+      } catch (e) {
+        mostrarErrorLogin('No se pudo conectar con el servidor de autenticación.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    }
+
+    async function cerrarSesion() {
+      await sb.auth.signOut();
+      await aplicarSesion(null);
+    }
+
+    async function aplicarSesion(session) {
+      sesionActual = session;
+      const vistaLogin = document.getElementById('vistaLogin');
+      const vistaApp = document.getElementById('vistaApp');
+
+      if (!session || !session.user) {
+        clientes = [];
+        vistaApp.style.display = 'none';
+        vistaLogin.style.display = 'block';
+        return;
+      }
+
+      vistaLogin.style.display = 'none';
+      vistaApp.style.display = 'block';
+      document.getElementById('textoUsuarioSesion').textContent = `Sesión: ${session.user.email}`;
+      await cargarClientesNube();
+    }
+
+    async function cargarClientesNube() {
+      if (!sesionActual || !sesionActual.user) return;
+      cargandoDatos = true;
+      renderizar();
+
+      const { data, error } = await sb
+        .from('clientes')
+        .select('id, nombre, usuario, servicio, vencimiento, whatsapp, notas, created_at')
+        .order('created_at', { ascending: false });
+
+      cargandoDatos = false;
+
+      if (error) {
+        alert('Error al cargar clientes desde la nube: ' + error.message);
+        clientes = [];
+        renderizar();
+        return;
+      }
+
+      clientes = Array.isArray(data) ? data : [];
+      cargarServicios();
+      renderizar();
+    }
 
     function obtenerEstiloServicio(nombreServicio) {
       const limpio = String(nombreServicio || '').trim();
@@ -510,27 +654,13 @@
       }
 
       if (clave === 'AURIX TV' || clave === 'AURIX') {
-        return {
-          bg: 'rgba(37, 99, 235, 0.30)',
-          border: '#3b82f6',
-          text: '#dbeafe'
-        };
+        return { bg: 'rgba(37, 99, 235, 0.30)', border: '#3b82f6', text: '#dbeafe' };
       }
-
       if (clave === 'STELLA TV' || clave === 'STELLA') {
-        return {
-          bg: 'rgba(219, 39, 119, 0.30)',
-          border: '#ec4899',
-          text: '#fce7f3'
-        };
+        return { bg: 'rgba(219, 39, 119, 0.30)', border: '#ec4899', text: '#fce7f3' };
       }
-
       if (clave === 'MIA TV' || clave === 'MIA') {
-        return {
-          bg: 'rgba(16, 185, 129, 0.28)',
-          border: '#10b981',
-          text: '#d1fae5'
-        };
+        return { bg: 'rgba(16, 185, 129, 0.28)', border: '#10b981', text: '#d1fae5' };
       }
 
       let hash = 0;
@@ -606,22 +736,16 @@
       renderizarOpcionesServicio(limpio);
     }
 
-    function cargarClientesLocales() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          clientes = [];
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        clientes = Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        clientes = [];
+    function normalizarFechaISO(fechaStr) {
+      if (!fechaStr) return '';
+      const limpio = String(fechaStr).trim();
+      const isoMatch = limpio.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      const latMatch = limpio.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+      if (latMatch) {
+        return `${latMatch[3]}-${latMatch[2].padStart(2, '0')}-${latMatch[1].padStart(2, '0')}`;
       }
-    }
-
-    function persistirLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(clientes));
+      return '';
     }
 
     function obtenerDiasRestantes(fechaStr) {
@@ -667,13 +791,9 @@
 
       clientes.forEach(c => {
         const est = obtenerEstado(c.vencimiento);
-        if (est === 'vencidos') {
-          vencidos++;
-        } else if (est === 'por-vencer') {
-          porVencer++;
-        } else {
-          activos++;
-        }
+        if (est === 'vencidos') vencidos++;
+        else if (est === 'por-vencer') porVencer++;
+        else activos++;
       });
 
       document.getElementById('total-clientes').textContent = clientes.length;
@@ -706,21 +826,22 @@
       if (!fechaStr) return '';
       const limpio = String(fechaStr).trim();
       const isoMatch = limpio.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) {
-        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-      }
+      if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
       const latMatch = limpio.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-      if (latMatch) {
-        return `${latMatch[1].padStart(2, '0')}/${latMatch[2].padStart(2, '0')}/${latMatch[3]}`;
-      }
+      if (latMatch) return `${latMatch[1].padStart(2, '0')}/${latMatch[2].padStart(2, '0')}/${latMatch[3]}`;
       return limpio;
     }
 
     function renderizar() {
       actualizarContadores();
 
-      const consulta = (document.getElementById('buscador').value || '').trim().toLowerCase();
       const contenedor = document.getElementById('listaClientes');
+      if (cargandoDatos) {
+        contenedor.innerHTML = `<div class="vacio">Cargando clientes desde la nube...</div>`;
+        return;
+      }
+
+      const consulta = (document.getElementById('buscador').value || '').trim().toLowerCase();
 
       const filtrados = clientes.map((c, idx) => ({ cliente: c, idx }))
         .filter(({ cliente }) => {
@@ -795,42 +916,64 @@
       }).join('');
     }
 
-    function guardarCliente(event) {
+    async function guardarCliente(event) {
       event.preventDefault();
-      const editIdx = document.getElementById('editIndex').value;
+      if (!sesionActual || !sesionActual.user) return;
+
+      const editId = document.getElementById('editId').value;
       const servicioSel = document.getElementById('servicio').value;
       const servicioFinal = servicioSel === '__nuevo_servicio__' ? '' : servicioSel.trim();
+      const vencimientoISO = normalizarFechaISO(document.getElementById('vencimiento').value);
 
-      const nuevo = {
+      const payload = {
         nombre: document.getElementById('nombre').value.trim(),
         usuario: document.getElementById('usuario').value.trim(),
         servicio: servicioFinal,
-        vencimiento: document.getElementById('vencimiento').value,
+        vencimiento: vencimientoISO,
         whatsapp: document.getElementById('whatsapp').value.trim(),
         notas: document.getElementById('notas').value.trim()
       };
 
-      if (!nuevo.nombre || !nuevo.vencimiento) return;
+      if (!payload.nombre || !payload.vencimiento) return;
 
-      if (editIdx !== '' && clientes[Number(editIdx)]) {
-        clientes[Number(editIdx)] = nuevo;
-      } else {
-        clientes.unshift(nuevo);
+      const btn = document.getElementById('btnGuardar');
+      btn.disabled = true;
+
+      try {
+        if (editId) {
+          const { error } = await sb
+            .from('clientes')
+            .update(payload)
+            .eq('id', editId);
+          if (error) {
+            alert('Error al actualizar cliente: ' + error.message);
+            return;
+          }
+        } else {
+          const { error } = await sb
+            .from('clientes')
+            .insert({ ...payload, user_id: sesionActual.user.id });
+          if (error) {
+            alert('Error al guardar cliente: ' + error.message);
+            return;
+          }
+        }
+
+        limpiarFormulario();
+        await cargarClientesNube();
+      } finally {
+        btn.disabled = false;
       }
-
-      persistirLocal();
-      limpiarFormulario();
-      renderizar();
     }
 
     function editarCliente(idx) {
       const c = clientes[idx];
       if (!c) return;
-      document.getElementById('editIndex').value = String(idx);
+      document.getElementById('editId').value = c.id || '';
       document.getElementById('nombre').value = c.nombre || '';
       document.getElementById('usuario').value = c.usuario || '';
       renderizarOpcionesServicio(c.servicio || '');
-      document.getElementById('vencimiento').value = c.vencimiento || '';
+      document.getElementById('vencimiento').value = normalizarFechaISO(c.vencimiento) || '';
       document.getElementById('whatsapp').value = c.whatsapp || '';
       document.getElementById('notas').value = c.notas || '';
       document.getElementById('titulo-formulario').textContent = 'Editar cliente';
@@ -840,15 +983,15 @@
 
     function limpiarFormulario() {
       document.getElementById('formCliente').reset();
-      document.getElementById('editIndex').value = '';
+      document.getElementById('editId').value = '';
       renderizarOpcionesServicio('');
       document.getElementById('titulo-formulario').textContent = 'Agregar nuevo cliente';
       document.getElementById('btnGuardar').textContent = 'Guardar Cliente';
     }
 
-    function renovarUnMes(idx) {
+    async function renovarUnMes(idx) {
       const c = clientes[idx];
-      if (!c) return;
+      if (!c || !c.id) return;
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
@@ -871,20 +1014,37 @@
       const yyyy = destino.getFullYear();
       const mm = String(destino.getMonth() + 1).padStart(2, '0');
       const dd = String(destino.getDate()).padStart(2, '0');
-      c.vencimiento = `${yyyy}-${mm}-${dd}`;
+      const nuevaFecha = `${yyyy}-${mm}-${dd}`;
 
-      persistirLocal();
-      renderizar();
+      const { error } = await sb
+        .from('clientes')
+        .update({ vencimiento: nuevaFecha })
+        .eq('id', c.id);
+
+      if (error) {
+        alert('Error al renovar cliente: ' + error.message);
+        return;
+      }
+
+      await cargarClientesNube();
     }
 
-    function eliminarCliente(idx) {
+    async function eliminarCliente(idx) {
       const c = clientes[idx];
-      if (!c) return;
-      if (confirm(`¿Eliminar a "${c.nombre}"?`)) {
-        clientes.splice(idx, 1);
-        persistirLocal();
-        renderizar();
+      if (!c || !c.id) return;
+      if (!confirm(`¿Eliminar a "${c.nombre}"?`)) return;
+
+      const { error } = await sb
+        .from('clientes')
+        .delete()
+        .eq('id', c.id);
+
+      if (error) {
+        alert('Error al eliminar cliente: ' + error.message);
+        return;
       }
+
+      await cargarClientesNube();
     }
 
     function abrirWhatsApp(idx) {
@@ -902,7 +1062,10 @@
     }
 
     function descargarBackup() {
-      const blob = new Blob([JSON.stringify(clientes, null, 2)], { type: 'application/json' });
+      const limpio = clientes.map(({ nombre, usuario, servicio, vencimiento, whatsapp, notas }) => ({
+        nombre, usuario, servicio, vencimiento, whatsapp, notas
+      }));
+      const blob = new Blob([JSON.stringify(limpio, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -913,10 +1076,10 @@
 
     function cargarBackup(event) {
       const archivo = event.target.files && event.target.files[0];
-      if (!archivo) return;
+      if (!archivo || !sesionActual || !sesionActual.user) return;
 
       const lector = new FileReader();
-      lector.onload = function(e) {
+      lector.onload = async function(e) {
         try {
           const datos = JSON.parse(e.target.result);
           const lista = Array.isArray(datos)
@@ -928,19 +1091,31 @@
             return;
           }
 
-          clientes = lista.map(item => ({
-            nombre: item.nombre || item.name || '',
-            usuario: item.usuario || item.user || '',
-            servicio: item.servicio || item.service || '',
-            vencimiento: item.vencimiento || item.vence || item.fechaVencimiento || '',
-            whatsapp: item.whatsapp || item.telefono || item.tel || '',
-            notas: item.notas || item.nota || item.notes || ''
-          }));
+          const filas = lista
+            .map(item => ({
+              user_id: sesionActual.user.id,
+              nombre: String(item.nombre || item.name || '').trim(),
+              usuario: String(item.usuario || item.user || '').trim(),
+              servicio: String(item.servicio || item.service || '').trim(),
+              vencimiento: normalizarFechaISO(item.vencimiento || item.vence || item.fechaVencimiento || ''),
+              whatsapp: String(item.whatsapp || item.telefono || item.tel || '').trim(),
+              notas: String(item.notas || item.nota || item.notes || '').trim()
+            }))
+            .filter(r => r.nombre && r.vencimiento);
 
-          persistirLocal();
-          cargarServicios();
-          renderizar();
-          alert(`Se cargaron ${clientes.length} clientes.`);
+          if (filas.length === 0) {
+            alert('No se encontraron clientes válidos con nombre y fecha de vencimiento en el JSON.');
+            return;
+          }
+
+          const { error } = await sb.from('clientes').insert(filas);
+          if (error) {
+            alert('Error al subir clientes a Supabase: ' + error.message);
+            return;
+          }
+
+          await cargarClientesNube();
+          alert(`Se subieron ${filas.length} clientes a tu cuenta en la nube.`);
         } catch (err) {
           alert('No se pudo leer el archivo JSON.');
         } finally {
@@ -950,9 +1125,13 @@
       lector.readAsText(archivo);
     }
 
-    cargarClientesLocales();
-    cargarServicios();
-    renderizar();
+    sb.auth.onAuthStateChange((_event, session) => {
+      aplicarSesion(session);
+    });
+
+    sb.auth.getSession().then(({ data }) => {
+      aplicarSesion(data.session);
+    });
   </script>
 </body>
 </html>
