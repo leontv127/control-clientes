@@ -82,7 +82,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px 18px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .brand {
@@ -106,6 +106,29 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .tab-btn.activa {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     button {
@@ -202,7 +225,7 @@
 
     .layout-pc {
       display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
+      grid-template-columns: 320px minmax(0, 1fr);
       gap: 16px;
       align-items: start;
     }
@@ -294,6 +317,7 @@
     .cliente-fila.estado-activos { border-left-color: #10b981; }
     .cliente-fila.estado-por-vencer { border-left-color: #f59e0b; }
     .cliente-fila.estado-vencidos { border-left-color: #ef4444; }
+    .cliente-fila.sin-estado { border-left-color: var(--accent); }
 
     .fila-datos {
       display: flex;
@@ -362,6 +386,23 @@
       border-color: #fca5a5;
       color: #ffffff;
       font-weight: 700;
+    }
+
+    .creditos-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(14, 165, 233, 0.45);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .creditos-pill.bajo {
+      background: var(--rojo-bg);
+      border-color: var(--rojo-borde);
+      color: var(--rojo-texto);
     }
 
     .badge {
@@ -462,81 +503,160 @@
       </div>
     </header>
 
-    <section class="resumen-grid" aria-label="Resumen de clientes">
-      <button type="button" class="stat-card tono-neutro activa" data-filtro="todos" onclick="seleccionarFiltro('todos')">
-        <span class="stat-linea">Clientes: <strong id="total-clientes">0</strong></span>
-      </button>
+    <nav class="nav-tabs" aria-label="Secciones principales">
+      <button type="button" class="tab-btn activa" data-tab="clientes" onclick="cambiarTab('clientes')">Clientes</button>
+      <button type="button" class="tab-btn" data-tab="servicios" onclick="cambiarTab('servicios')">Servicios / Stock</button>
+      <button type="button" class="tab-btn" data-tab="vendedores" onclick="cambiarTab('vendedores')">Vendedores</button>
+    </nav>
 
-      <button type="button" class="stat-card tono-amarillo" data-filtro="por-vencer" onclick="seleccionarFiltro('por-vencer')">
-        <span class="stat-linea">Por vencer: <strong id="clientes-por-vencer">0</strong></span>
-      </button>
+    <!-- TAB 1: CLIENTES -->
+    <div id="tabClientes">
+      <section class="resumen-grid" aria-label="Resumen de clientes">
+        <button type="button" class="stat-card tono-neutro activa" data-filtro="todos" onclick="seleccionarFiltro('todos')">
+          <span class="stat-linea">Clientes: <strong id="total-clientes">0</strong></span>
+        </button>
 
-      <button type="button" class="stat-card tono-verde" data-filtro="activos" onclick="seleccionarFiltro('activos')">
-        <span class="stat-linea">Activos: <strong id="clientes-activos">0</strong></span>
-      </button>
+        <button type="button" class="stat-card tono-amarillo" data-filtro="por-vencer" onclick="seleccionarFiltro('por-vencer')">
+          <span class="stat-linea">Por vencer: <strong id="clientes-por-vencer">0</strong></span>
+        </button>
 
-      <button type="button" class="stat-card tono-rojo" data-filtro="vencidos" onclick="seleccionarFiltro('vencidos')">
-        <span class="stat-linea">Vencidos: <strong id="clientes-vencidos">0</strong></span>
-      </button>
-    </section>
+        <button type="button" class="stat-card tono-verde" data-filtro="activos" onclick="seleccionarFiltro('activos')">
+          <span class="stat-linea">Activos: <strong id="clientes-activos">0</strong></span>
+        </button>
 
-    <main class="layout-pc">
-      <aside class="panel">
-        <h2 id="titulo-formulario">Agregar nuevo cliente</h2>
-        <form id="formCliente" onsubmit="guardarCliente(event)">
-          <input type="hidden" id="editId" value="" />
-
-          <div class="campo">
-            <label for="nombre">Nombre completo *</label>
-            <input type="text" id="nombre" required placeholder="Ej. Juan Pérez" />
-          </div>
-
-          <div class="campo">
-            <label for="usuario">Usuario</label>
-            <input type="text" id="usuario" placeholder="Ej. usuario@u2.com" />
-          </div>
-
-          <div class="campo">
-            <label for="servicio">Servicio</label>
-            <select id="servicio" onchange="manejarCambioServicio()">
-              <option value="">Seleccionar servicio...</option>
-              <option value="AURIX TV">AURIX TV</option>
-              <option value="STELLA TV">STELLA TV</option>
-              <option value="MIA TV">MIA TV</option>
-              <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
-            </select>
-          </div>
-
-          <div class="campo">
-            <label for="vencimiento">Fecha de vencimiento *</label>
-            <input type="date" id="vencimiento" required />
-          </div>
-
-          <div class="campo">
-            <label for="whatsapp">WhatsApp (ej. 549343...)</label>
-            <input type="text" id="whatsapp" placeholder="549343..." />
-          </div>
-
-          <div class="campo">
-            <label for="notas">Notas (opcional)</label>
-            <input type="text" id="notas" placeholder="Ej. Paga 5-6 de cada mes / DEBE" />
-          </div>
-
-          <button type="submit" class="btn-guardar" id="btnGuardar">Guardar Cliente</button>
-        </form>
-      </aside>
-
-      <section class="panel">
-        <div class="barra-superior-lista">
-          <div class="buscador">
-            <input type="search" id="buscador" placeholder="Buscar cliente por nombre, usuario, servicio o notas..." oninput="renderizar()" />
-          </div>
-          <div class="filtro-info" id="filtroInfo">Clientes: 0</div>
-        </div>
-
-        <div class="clientes-lineas" id="listaClientes"></div>
+        <button type="button" class="stat-card tono-rojo" data-filtro="vencidos" onclick="seleccionarFiltro('vencidos')">
+          <span class="stat-linea">Vencidos: <strong id="clientes-vencidos">0</strong></span>
+        </button>
       </section>
-    </main>
+
+      <main class="layout-pc">
+        <aside class="panel">
+          <h2 id="titulo-formulario">Agregar nuevo cliente</h2>
+          <form id="formCliente" onsubmit="guardarCliente(event)">
+            <input type="hidden" id="editId" value="" />
+
+            <div class="campo">
+              <label for="nombre">Nombre completo *</label>
+              <input type="text" id="nombre" required placeholder="Ej. Juan Pérez" />
+            </div>
+
+            <div class="campo">
+              <label for="usuario">Usuario</label>
+              <input type="text" id="usuario" placeholder="Ej. usuario@u2.com" />
+            </div>
+
+            <div class="campo">
+              <label for="servicio">Servicio</label>
+              <select id="servicio" onchange="manejarCambioServicio()">
+                <option value="">Seleccionar servicio...</option>
+                <option value="AURIX TV">AURIX TV</option>
+                <option value="STELLA TV">STELLA TV</option>
+                <option value="MIA TV">MIA TV</option>
+                <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="vencimiento">Fecha de vencimiento *</label>
+              <input type="date" id="vencimiento" required />
+            </div>
+
+            <div class="campo">
+              <label for="whatsapp">WhatsApp (ej. 549343...)</label>
+              <input type="text" id="whatsapp" placeholder="549343..." />
+            </div>
+
+            <div class="campo">
+              <label for="notas">Notas (opcional)</label>
+              <input type="text" id="notas" placeholder="Ej. Paga 5-6 de cada mes / DEBE" />
+            </div>
+
+            <button type="submit" class="btn-guardar" id="btnGuardar">Guardar Cliente</button>
+          </form>
+        </aside>
+
+        <section class="panel">
+          <div class="barra-superior-lista">
+            <div class="buscador">
+              <input type="search" id="buscador" placeholder="Buscar cliente por nombre, usuario, servicio o notas..." oninput="renderizarClientes()" />
+            </div>
+            <div class="filtro-info" id="filtroInfo">Clientes: 0</div>
+          </div>
+
+          <div class="clientes-lineas" id="listaClientes"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- TAB 2: SERVICIOS Y STOCK DE CRÉDITOS -->
+    <div id="tabServicios" style="display:none;">
+      <main class="layout-pc">
+        <aside class="panel">
+          <h2>Cargar o ajustar stock</h2>
+          <form id="formStock" onsubmit="guardarStockServicio(event)">
+            <div class="campo">
+              <label for="stockServicioSelect">Servicio *</label>
+              <select id="stockServicioSelect" required onchange="manejarCambioServicioStock()">
+                <option value="">Seleccionar servicio...</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="stockCreditosInput">Créditos disponibles *</label>
+              <input type="number" id="stockCreditosInput" min="0" step="1" required placeholder="Ej. 50" />
+            </div>
+
+            <button type="submit" class="btn-guardar" id="btnGuardarStock">Guardar Stock</button>
+          </form>
+        </aside>
+
+        <section class="panel">
+          <div class="barra-superior-lista">
+            <h2>Stock de créditos por servicio</h2>
+            <div class="filtro-info" id="infoTotalStock">Créditos totales: 0</div>
+          </div>
+          <div class="clientes-lineas" id="listaStock"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- TAB 3: VENDEDORES -->
+    <div id="tabVendedores" style="display:none;">
+      <main class="layout-pc">
+        <aside class="panel">
+          <h2>Asignar créditos a vendedor</h2>
+          <form id="formVendedor" onsubmit="guardarVendedor(event)">
+            <div class="campo">
+              <label for="vendedorNombre">Nombre del vendedor *</label>
+              <input type="text" id="vendedorNombre" required list="listaVendedoresSugeridos" placeholder="Ej. Carlos" />
+              <datalist id="listaVendedoresSugeridos"></datalist>
+            </div>
+
+            <div class="campo">
+              <label for="vendedorServicio">Servicio *</label>
+              <select id="vendedorServicio" required onchange="manejarCambioServicioVendedor()">
+                <option value="">Seleccionar servicio...</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="vendedorCreditos">Créditos a cargar en su panel *</label>
+              <input type="number" id="vendedorCreditos" min="1" step="1" required placeholder="Ej. 10" />
+            </div>
+
+            <button type="submit" class="btn-guardar" id="btnGuardarVendedor">Cargar y Descontar Stock</button>
+          </form>
+        </aside>
+
+        <section class="panel">
+          <div class="barra-superior-lista">
+            <h2>Historial y créditos cargados por vendedor</h2>
+            <div class="filtro-info" id="infoTotalVendedores">Asignaciones: 0</div>
+          </div>
+          <div class="clientes-lineas" id="listaVendedores"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script>
@@ -559,8 +679,11 @@
     ];
 
     let clientes = [];
+    let stockServicios = [];
+    let vendedores = [];
     let serviciosDisponibles = [...SERVICIOS_BASE];
     let filtroActual = 'todos';
+    let tabActual = 'clientes';
     let sesionActual = null;
     let cargandoDatos = false;
 
@@ -606,6 +729,8 @@
 
       if (!session || !session.user) {
         clientes = [];
+        stockServicios = [];
+        vendedores = [];
         vistaApp.style.display = 'none';
         vistaLogin.style.display = 'block';
         return;
@@ -614,31 +739,59 @@
       vistaLogin.style.display = 'none';
       vistaApp.style.display = 'block';
       document.getElementById('textoUsuarioSesion').textContent = `Sesión: ${session.user.email}`;
-      await cargarClientesNube();
+      await cargarTodoDesdeNube();
     }
 
-    async function cargarClientesNube() {
+    async function cargarTodoDesdeNube() {
       if (!sesionActual || !sesionActual.user) return;
       cargandoDatos = true;
-      renderizar();
+      renderizarTodo();
 
-      const { data, error } = await sb
-        .from('clientes')
-        .select('id, nombre, usuario, servicio, vencimiento, whatsapp, notas, created_at')
-        .order('created_at', { ascending: false });
+      const [resClientes, resStock, resVendedores] = await Promise.all([
+        sb.from('clientes').select('id, nombre, usuario, servicio, vencimiento, whatsapp, notas, created_at').order('created_at', { ascending: false }),
+        sb.from('servicios_stock').select('id, servicio, creditos, created_at').order('servicio', { ascending: true }),
+        sb.from('vendedores').select('id, nombre, servicio, creditos_asignados, created_at').order('created_at', { ascending: false })
+      ]);
 
       cargandoDatos = false;
 
-      if (error) {
-        alert('Error al cargar clientes desde la nube: ' + error.message);
-        clientes = [];
-        renderizar();
-        return;
+      if (resClientes.error) {
+        alert('Error al cargar clientes: ' + resClientes.error.message);
+      } else {
+        clientes = Array.isArray(resClientes.data) ? resClientes.data : [];
       }
 
-      clientes = Array.isArray(data) ? data : [];
+      if (resStock.error) {
+        alert('Error al cargar stock de servicios: ' + resStock.error.message);
+      } else {
+        stockServicios = Array.isArray(resStock.data) ? resStock.data : [];
+      }
+
+      if (resVendedores.error) {
+        alert('Error al cargar vendedores: ' + resVendedores.error.message);
+      } else {
+        vendedores = Array.isArray(resVendedores.data) ? resVendedores.data : [];
+      }
+
       cargarServicios();
-      renderizar();
+      renderizarTodo();
+    }
+
+    function cambiarTab(nuevaTab) {
+      tabActual = nuevaTab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('activa', btn.dataset.tab === nuevaTab);
+      });
+      document.getElementById('tabClientes').style.display = nuevaTab === 'clientes' ? 'block' : 'none';
+      document.getElementById('tabServicios').style.display = nuevaTab === 'servicios' ? 'block' : 'none';
+      document.getElementById('tabVendedores').style.display = nuevaTab === 'vendedores' ? 'block' : 'none';
+      renderizarTodo();
+    }
+
+    function renderizarTodo() {
+      renderizarClientes();
+      renderizarStock();
+      renderizarVendedores();
     }
 
     function obtenerEstiloServicio(nombreServicio) {
@@ -683,7 +836,12 @@
       }
 
       const combinados = [...SERVICIOS_BASE];
-      [...extra, ...clientes.map(c => c.servicio)].forEach(s => {
+      [
+        ...extra,
+        ...clientes.map(c => c.servicio),
+        ...stockServicios.map(s => s.servicio),
+        ...vendedores.map(v => v.servicio)
+      ].forEach(s => {
         const limpio = String(s || '').trim();
         if (limpio && !combinados.includes(limpio)) {
           combinados.push(limpio);
@@ -692,6 +850,7 @@
 
       serviciosDisponibles = combinados;
       renderizarOpcionesServicio('');
+      renderizarSelectsServiciosExtra();
     }
 
     function guardarServiciosExtra() {
@@ -716,24 +875,312 @@
       select.value = valorSeleccionado && serviciosDisponibles.includes(valorSeleccionado) ? valorSeleccionado : '';
     }
 
-    function manejarCambioServicio() {
-      const select = document.getElementById('servicio');
-      if (!select || select.value !== '__nuevo_servicio__') return;
+    function renderizarSelectsServiciosExtra() {
+      const stockSel = document.getElementById('stockServicioSelect');
+      const vendSel = document.getElementById('vendedorServicio');
 
-      const nombreNuevo = prompt('Escribí el nombre del nuevo servicio o combo:');
-      const limpio = String(nombreNuevo || '').trim();
+      const opcionesBase = serviciosDisponibles.map(s =>
+        `<option value="${escaparHTML(s)}">${escaparHTML(s)}</option>`
+      ).join('');
 
-      if (!limpio) {
-        select.value = '';
-        return;
+      if (stockSel) {
+        const actual = stockSel.value;
+        stockSel.innerHTML = `
+          <option value="">Seleccionar servicio...</option>
+          ${opcionesBase}
+          <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
+        `;
+        if (actual && serviciosDisponibles.includes(actual)) stockSel.value = actual;
       }
 
+      if (vendSel) {
+        const actual = vendSel.value;
+        vendSel.innerHTML = `
+          <option value="">Seleccionar servicio...</option>
+          ${opcionesBase}
+          <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
+        `;
+        if (actual && serviciosDisponibles.includes(actual)) vendSel.value = actual;
+      }
+    }
+
+    function pedirNuevoServicioYGuardar() {
+      const nombreNuevo = prompt('Escribí el nombre del nuevo servicio o combo:');
+      const limpio = String(nombreNuevo || '').trim();
+      if (!limpio) return '';
       if (!serviciosDisponibles.includes(limpio)) {
         serviciosDisponibles.push(limpio);
         guardarServiciosExtra();
       }
+      renderizarOpcionesServicio(document.getElementById('servicio').value);
+      renderizarSelectsServiciosExtra();
+      return limpio;
+    }
 
-      renderizarOpcionesServicio(limpio);
+    function manejarCambioServicio() {
+      const select = document.getElementById('servicio');
+      if (!select || select.value !== '__nuevo_servicio__') return;
+      const creado = pedirNuevoServicioYGuardar();
+      select.value = creado || '';
+    }
+
+    function manejarCambioServicioStock() {
+      const select = document.getElementById('stockServicioSelect');
+      if (!select) return;
+      if (select.value === '__nuevo_servicio__') {
+        const creado = pedirNuevoServicioYGuardar();
+        select.value = creado || '';
+      }
+      const encontrado = stockServicios.find(s => s.servicio === select.value);
+      if (encontrado) {
+        document.getElementById('stockCreditosInput').value = encontrado.creditos;
+      }
+    }
+
+    function manejarCambioServicioVendedor() {
+      const select = document.getElementById('vendedorServicio');
+      if (!select || select.value !== '__nuevo_servicio__') return;
+      const creado = pedirNuevoServicioYGuardar();
+      select.value = creado || '';
+    }
+
+    async function descontarCreditoStock(nombreServicio, cantidad = 1) {
+      const limpio = String(nombreServicio || '').trim();
+      if (!limpio || cantidad <= 0) return { ok: true };
+
+      const registro = stockServicios.find(s => s.servicio.toUpperCase() === limpio.toUpperCase());
+      if (!registro) {
+        return { ok: false, motivo: `No tenés un registro de stock para "${limpio}". Cargalo primero en la pestaña Servicios / Stock.` };
+      }
+
+      if (registro.creditos < cantidad) {
+        return { ok: false, motivo: `Stock insuficiente de "${registro.servicio}" (disponibles: ${registro.creditos}, necesarios: ${cantidad}).` };
+      }
+
+      const nuevoStock = registro.creditos - cantidad;
+      const { error } = await sb
+        .from('servicios_stock')
+        .update({ creditos: nuevoStock })
+        .eq('id', registro.id);
+
+      if (error) {
+        return { ok: false, motivo: 'Error al actualizar stock en Supabase: ' + error.message };
+      }
+
+      registro.creditos = nuevoStock;
+      return { ok: true, nuevoStock };
+    }
+
+    async function guardarStockServicio(event) {
+      event.preventDefault();
+      if (!sesionActual || !sesionActual.user) return;
+
+      const servicio = document.getElementById('stockServicioSelect').value.trim();
+      const creditos = parseInt(document.getElementById('stockCreditosInput').value, 10);
+
+      if (!servicio || isNaN(creditos) || creditos < 0) return;
+
+      const btn = document.getElementById('btnGuardarStock');
+      btn.disabled = true;
+
+      try {
+        const existente = stockServicios.find(s => s.servicio.toUpperCase() === servicio.toUpperCase());
+        if (existente) {
+          const { error } = await sb
+            .from('servicios_stock')
+            .update({ servicio: existente.servicio, creditos })
+            .eq('id', existente.id);
+          if (error) {
+            alert('Error al actualizar stock: ' + error.message);
+            return;
+          }
+        } else {
+          const { error } = await sb
+            .from('servicios_stock')
+            .insert({ user_id: sesionActual.user.id, servicio, creditos });
+          if (error) {
+            alert('Error al guardar stock: ' + error.message);
+            return;
+          }
+        }
+
+        document.getElementById('formStock').reset();
+        await cargarTodoDesdeNube();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function ajustarStockRapido(idx, delta) {
+      const item = stockServicios[idx];
+      if (!item || !item.id) return;
+      const nuevoValor = Math.max(0, (item.creditos || 0) + delta);
+      const { error } = await sb
+        .from('servicios_stock')
+        .update({ creditos: nuevoValor })
+        .eq('id', item.id);
+
+      if (error) {
+        alert('Error al modificar stock: ' + error.message);
+        return;
+      }
+      await cargarTodoDesdeNube();
+    }
+
+    async function eliminarStockServicio(idx) {
+      const item = stockServicios[idx];
+      if (!item || !item.id) return;
+      if (!confirm(`¿Eliminar el registro de stock de "${item.servicio}"?`)) return;
+
+      const { error } = await sb
+        .from('servicios_stock')
+        .delete()
+        .eq('id', item.id);
+
+      if (error) {
+        alert('Error al eliminar stock: ' + error.message);
+        return;
+      }
+      await cargarTodoDesdeNube();
+    }
+
+    function renderizarStock() {
+      const lista = document.getElementById('listaStock');
+      const info = document.getElementById('infoTotalStock');
+      if (!lista || !info) return;
+
+      const totalCreditos = stockServicios.reduce((acc, s) => acc + (Number(s.creditos) || 0), 0);
+      info.textContent = `Créditos totales: ${totalCreditos}`;
+
+      if (cargandoDatos) {
+        lista.innerHTML = `<div class="vacio">Cargando stock desde la nube...</div>`;
+        return;
+      }
+
+      if (stockServicios.length === 0) {
+        lista.innerHTML = `<div class="vacio">Todavía no cargaste stock de créditos para ningún servicio.<br>Usá el formulario de la izquierda para agregarlo.</div>`;
+        return;
+      }
+
+      lista.innerHTML = stockServicios.map((item, idx) => {
+        const estilo = obtenerEstiloServicio(item.servicio);
+        const bajoClase = item.creditos <= 5 ? 'creditos-pill bajo' : 'creditos-pill';
+        return `
+          <div class="cliente-fila sin-estado">
+            <div class="fila-datos">
+              <span class="servicio-pill" style="background:${estilo.bg};border-color:${estilo.border};color:${estilo.text}">${escaparHTML(item.servicio)}</span>
+              <span class="${bajoClase}">Stock: ${item.creditos} créditos</span>
+            </div>
+            <div class="fila-acciones">
+              <button type="button" class="btn-30d" onclick="ajustarStockRapido(${idx}, 10)">+10</button>
+              <button type="button" class="btn-wa" onclick="ajustarStockRapido(${idx}, 1)">+1</button>
+              <button type="button" class="btn-editar" onclick="ajustarStockRapido(${idx}, -1)">-1</button>
+              <button type="button" class="btn-eliminar" onclick="eliminarStockServicio(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function guardarVendedor(event) {
+      event.preventDefault();
+      if (!sesionActual || !sesionActual.user) return;
+
+      const nombre = document.getElementById('vendedorNombre').value.trim();
+      const servicio = document.getElementById('vendedorServicio').value.trim();
+      const creditos = parseInt(document.getElementById('vendedorCreditos').value, 10);
+
+      if (!nombre || !servicio || isNaN(creditos) || creditos <= 0) return;
+
+      const btn = document.getElementById('btnGuardarVendedor');
+      btn.disabled = true;
+
+      try {
+        const descuento = await descontarCreditoStock(servicio, creditos);
+        if (!descuento.ok) {
+          alert(descuento.motivo);
+          return;
+        }
+
+        const { error } = await sb
+          .from('vendedores')
+          .insert({
+            user_id: sesionActual.user.id,
+            nombre,
+            servicio,
+            creditos_asignados: creditos
+          });
+
+        if (error) {
+          alert('Error al registrar créditos del vendedor: ' + error.message);
+          return;
+        }
+
+        document.getElementById('formVendedor').reset();
+        await cargarTodoDesdeNube();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function eliminarVendedorRegistro(idx) {
+      const reg = vendedores[idx];
+      if (!reg || !reg.id) return;
+      if (!confirm(`¿Eliminar este registro de ${reg.creditos_asignados} créditos para "${reg.nombre}"? (No devuelve créditos al stock automáticamente)`)) return;
+
+      const { error } = await sb
+        .from('vendedores')
+        .delete()
+        .eq('id', reg.id);
+
+      if (error) {
+        alert('Error al eliminar registro: ' + error.message);
+        return;
+      }
+      await cargarTodoDesdeNube();
+    }
+
+    function renderizarVendedores() {
+      const lista = document.getElementById('listaVendedores');
+      const info = document.getElementById('infoTotalVendedores');
+      const datalist = document.getElementById('listaVendedoresSugeridos');
+      if (!lista || !info) return;
+
+      const totalAsignados = vendedores.reduce((acc, v) => acc + (Number(v.creditos_asignados) || 0), 0);
+      info.textContent = `Créditos cargados: ${totalAsignados}`;
+
+      if (datalist) {
+        const unicos = [...new Set(vendedores.map(v => v.nombre).filter(Boolean))];
+        datalist.innerHTML = unicos.map(n => `<option value="${escaparHTML(n)}"></option>`).join('');
+      }
+
+      if (cargandoDatos) {
+        lista.innerHTML = `<div class="vacio">Cargando vendedores desde la nube...</div>`;
+        return;
+      }
+
+      if (vendedores.length === 0) {
+        lista.innerHTML = `<div class="vacio">Todavía no registraste cargas de créditos a vendedores.<br>Completá el formulario de la izquierda para descontar de tu stock.</div>`;
+        return;
+      }
+
+      lista.innerHTML = vendedores.map((reg, idx) => {
+        const estilo = obtenerEstiloServicio(reg.servicio);
+        const fechaCarga = reg.created_at ? formatearFechaDDMMAAAA(String(reg.created_at).slice(0, 10)) : '';
+        return `
+          <div class="cliente-fila sin-estado">
+            <div class="fila-datos">
+              <span class="dato-nombre" title="${escaparHTML(reg.nombre)}">${escaparHTML(reg.nombre)}</span>
+              <span class="servicio-pill" style="background:${estilo.bg};border-color:${estilo.border};color:${estilo.text}">${escaparHTML(reg.servicio)}</span>
+              <span class="creditos-pill">+${reg.creditos_asignados} créditos</span>
+              <span class="dato-fecha">${escaparHTML(fechaCarga)}</span>
+            </div>
+            <div class="fila-acciones">
+              <button type="button" class="btn-eliminar" onclick="eliminarVendedorRegistro(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function normalizarFechaISO(fechaStr) {
@@ -813,7 +1260,7 @@
         card.classList.toggle('activa', card.dataset.filtro === filtroActual);
       });
 
-      renderizar();
+      renderizarClientes();
     }
 
     function escaparHTML(str) {
@@ -832,10 +1279,12 @@
       return limpio;
     }
 
-    function renderizar() {
+    function renderizarClientes() {
       actualizarContadores();
 
       const contenedor = document.getElementById('listaClientes');
+      if (!contenedor) return;
+
       if (cargandoDatos) {
         contenedor.innerHTML = `<div class="vacio">Cargando clientes desde la nube...</div>`;
         return;
@@ -960,7 +1409,7 @@
         }
 
         limpiarFormulario();
-        await cargarClientesNube();
+        await cargarTodoDesdeNube();
       } finally {
         btn.disabled = false;
       }
@@ -992,6 +1441,14 @@
     async function renovarUnMes(idx) {
       const c = clientes[idx];
       if (!c || !c.id) return;
+
+      if (c.servicio && c.servicio.trim()) {
+        const descuento = await descontarCreditoStock(c.servicio.trim(), 1);
+        if (!descuento.ok) {
+          alert(descuento.motivo);
+          return;
+        }
+      }
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
@@ -1026,7 +1483,7 @@
         return;
       }
 
-      await cargarClientesNube();
+      await cargarTodoDesdeNube();
     }
 
     async function eliminarCliente(idx) {
@@ -1044,7 +1501,7 @@
         return;
       }
 
-      await cargarClientesNube();
+      await cargarTodoDesdeNube();
     }
 
     function abrirWhatsApp(idx) {
@@ -1114,7 +1571,7 @@
             return;
           }
 
-          await cargarClientesNube();
+          await cargarTodoDesdeNube();
           alert(`Se subieron ${filas.length} clientes a tu cuenta en la nube.`);
         } catch (err) {
           alert('No se pudo leer el archivo JSON.');
