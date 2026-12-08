@@ -846,7 +846,6 @@
       extra.forEach(registrar);
       stockServicios.forEach(s => registrar(s.servicio));
       vendedores.forEach(v => registrar(v.servicio));
-      clientes.forEach(c => registrar(c.servicio));
 
       serviciosDisponibles = Array.from(vistos.values());
       renderizarOpcionesServicio('');
