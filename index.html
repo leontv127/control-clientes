@@ -1446,52 +1446,86 @@
     }
 
     async function renovarUnMes(idx) {
-      const c = clientes[idx];
-      if (!c || !c.id) return;
+  const c = clientes[idx];
+  if (!c || !c.id) return;
 
-      if (c.servicio && c.servicio.trim()) {
-        const descuento = await descontarCreditoStock(c.servicio.trim(), 1);
-        if (!descuento.ok) {
-          alert(descuento.motivo);
-          return;
-        }
-      }
+  const servicioNombre = String(c.servicio || '').trim();
 
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
+  if (servicioNombre) {
+    // Si el servicio contiene "/" o "+", lo dividimos en partes (ej: "Aurix/Stella" -> ["Aurix", "Stella"])
+    const subServicios = servicioNombre.includes('/') 
+      ? servicioNombre.split('/') 
+      : (servicioNombre.includes('+') ? servicioNombre.split('+') : [servicioNombre]);
 
-      let base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-      if (c.vencimiento) {
-        const partes = String(c.vencimiento).split('-');
-        if (partes.length === 3) {
-          const f = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
-          f.setHours(0, 0, 0, 0);
-          if (f >= hoy) base = f;
-        }
-      }
+    // 1. Verificar primero que haya stock suficiente para TODOS los servicios del combo
+    for (const sub of subServicios) {
+      const limpio = sub.trim();
+      if (!limpio) continue;
 
-      const diaOriginal = base.getDate();
-      const destino = new Date(base.getFullYear(), base.getMonth() + 1, 1);
-      const ultimoDiaMesDestino = new Date(destino.getFullYear(), destino.getMonth() + 1, 0).getDate();
-      destino.setDate(Math.min(diaOriginal, ultimoDiaMesDestino));
+      const { data: registros } = await sb
+        .from('servicios_stock')
+        .select('servicio, creditos')
+        .ilike('servicio', limpio);
 
-      const yyyy = destino.getFullYear();
-      const mm = String(destino.getMonth() + 1).padStart(2, '0');
-      const dd = String(destino.getDate()).padStart(2, '0');
-      const nuevaFecha = `${yyyy}-${mm}-${dd}`;
-
-      const { error } = await sb
-        .from('clientes')
-        .update({ vencimiento: nuevaFecha })
-        .eq('id', c.id);
-
-      if (error) {
-        alert('Error al renovar cliente: ' + error.message);
+      if (!registros || registros.length === 0) {
+        alert(`No tenés stock registrado para "${limpio}". Cargalo en Servicios / Stock primero.`);
         return;
       }
-
-      await cargarTodoDesdeNube();
+      if (registros[0].creditos < 1) {
+        alert(`Stock insuficiente para "${registros[0].servicio}" (disponibles: 0).`);
+        return;
+      }
     }
+
+    // 2. Si hay stock de todos, procedemos a descontar 1 crédito a cada uno
+    for (const sub of subServicios) {
+      const limpio = sub.trim();
+      if (!limpio) continue;
+
+      const descuento = await descontarCreditoStock(limpio, 1);
+      if (!descuento.ok) {
+        alert(descuento.motivo);
+        return;
+      }
+    }
+  }
+
+  // 3. Extender la fecha de vencimiento 1 mes
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  let base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  if (c.vencimiento) {
+    const partes = String(c.vencimiento).split('-');
+    if (partes.length === 3) {
+      const f = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+      f.setHours(0, 0, 0, 0);
+      if (f >= hoy) base = f;
+    }
+  }
+
+  const diaOriginal = base.getDate();
+  const destino = new Date(base.getFullYear(), base.getMonth() + 1, 1);
+  const ultimoDiaMesDestino = new Date(destino.getFullYear(), destino.getMonth() + 1, 0).getDate();
+  destino.setDate(Math.min(diaOriginal, ultimoDiaMesDestino));
+
+  const yyyy = destino.getFullYear();
+  const mm = String(destino.getMonth() + 1).padStart(2, '0');
+  const dd = String(destino.getDate()).padStart(2, '0');
+  const nuevaFecha = `${yyyy}-${mm}-${dd}`;
+
+  const { error } = await sb
+    .from('clientes')
+    .update({ vencimiento: nuevaFecha })
+    .eq('id', c.id);
+
+  if (error) {
+    alert('Error al renovar cliente: ' + error.message);
+    return;
+  }
+
+  await cargarTodoDesdeNube();
+}
 
     async function eliminarCliente(idx) {
       const c = clientes[idx];
