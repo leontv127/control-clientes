@@ -123,6 +123,7 @@
       border-radius: 12px;
       font-size: 14px;
       font-weight: 700;
+      cursor: pointer;
     }
 
     .tab-btn.activa {
@@ -549,10 +550,6 @@
               <label for="servicio">Servicio</label>
               <select id="servicio" onchange="manejarCambioServicio()">
                 <option value="">Seleccionar servicio...</option>
-                <option value="AURIX TV">AURIX TV</option>
-                <option value="STELLA TV">STELLA TV</option>
-                <option value="MIA TV">MIA TV</option>
-                <option value="__nuevo_servicio__">+ Agregar nuevo servicio...</option>
               </select>
             </div>
 
@@ -835,26 +832,31 @@
         extra = [];
       }
 
-      const combinados = [...SERVICIOS_BASE];
-      [
-        ...extra,
-        ...clientes.map(c => c.servicio),
-        ...stockServicios.map(s => s.servicio),
-        ...vendedores.map(v => v.servicio)
-      ].forEach(s => {
-        const limpio = String(s || '').trim();
-        if (limpio && !combinados.includes(limpio)) {
-          combinados.push(limpio);
+      const vistos = new Map();
+      const registrar = (valor) => {
+        const limpio = String(valor || '').trim().replace(/\s+/g, ' ');
+        if (!limpio) return;
+        const clave = limpio.toLowerCase();
+        if (!vistos.has(clave)) {
+          vistos.set(clave, limpio);
         }
-      });
+      };
 
-      serviciosDisponibles = combinados;
+      SERVICIOS_BASE.forEach(registrar);
+      extra.forEach(registrar);
+      stockServicios.forEach(s => registrar(s.servicio));
+      vendedores.forEach(v => registrar(v.servicio));
+      clientes.forEach(c => registrar(c.servicio));
+
+      serviciosDisponibles = Array.from(vistos.values());
       renderizarOpcionesServicio('');
       renderizarSelectsServiciosExtra();
     }
 
     function guardarServiciosExtra() {
-      const extra = serviciosDisponibles.filter(s => !SERVICIOS_BASE.includes(s));
+      const extra = serviciosDisponibles.filter(s => 
+        !SERVICIOS_BASE.some(b => b.toLowerCase() === s.toLowerCase())
+      );
       localStorage.setItem(SERVICIOS_KEY, JSON.stringify(extra));
     }
 
@@ -906,9 +908,9 @@
 
     function pedirNuevoServicioYGuardar() {
       const nombreNuevo = prompt('Escribí el nombre del nuevo servicio o combo:');
-      const limpio = String(nombreNuevo || '').trim();
+      const limpio = String(nombreNuevo || '').trim().replace(/\s+/g, ' ');
       if (!limpio) return '';
-      if (!serviciosDisponibles.includes(limpio)) {
+      if (!serviciosDisponibles.some(s => s.toLowerCase() === limpio.toLowerCase())) {
         serviciosDisponibles.push(limpio);
         guardarServiciosExtra();
       }
@@ -931,7 +933,7 @@
         const creado = pedirNuevoServicioYGuardar();
         select.value = creado || '';
       }
-      const encontrado = stockServicios.find(s => s.servicio === select.value);
+      const encontrado = stockServicios.find(s => s.servicio.toLowerCase() === select.value.toLowerCase());
       if (encontrado) {
         document.getElementById('stockCreditosInput').value = encontrado.creditos;
       }
@@ -948,10 +950,16 @@
       const limpio = String(nombreServicio || '').trim();
       if (!limpio || cantidad <= 0) return { ok: true };
 
-      const registro = stockServicios.find(s => s.servicio.toUpperCase() === limpio.toUpperCase());
-      if (!registro) {
-        return { ok: false, motivo: `No tenés un registro de stock para "${limpio}". Cargalo primero en la pestaña Servicios / Stock.` };
+      const { data: registros, error: errorBusqueda } = await sb
+        .from('servicios_stock')
+        .select('id, servicio, creditos')
+        .ilike('servicio', limpio);
+
+      if (errorBusqueda || !registros || registros.length === 0) {
+        return { ok: false, motivo: `No tenés stock registrado para "${limpio}". Cargalo primero en Servicios / Stock.` };
       }
+
+      const registro = registros[0];
 
       if (registro.creditos < cantidad) {
         return { ok: false, motivo: `Stock insuficiente de "${registro.servicio}" (disponibles: ${registro.creditos}, necesarios: ${cantidad}).` };
@@ -984,7 +992,7 @@
       btn.disabled = true;
 
       try {
-        const existente = stockServicios.find(s => s.servicio.toUpperCase() === servicio.toUpperCase());
+        const existente = stockServicios.find(s => s.servicio.toLowerCase() === servicio.toLowerCase());
         if (existente) {
           const { error } = await sb
             .from('servicios_stock')
