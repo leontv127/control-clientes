@@ -317,6 +317,12 @@
       color: var(--rojo-texto);
     }
 
+    .total-amarillo {
+      background: var(--amarillo-bg);
+      border: 1px solid var(--amarillo-borde);
+      color: var(--amarillo-texto);
+    }
+
     .clientes-lineas {
       display: flex;
       flex-direction: column;
@@ -415,6 +421,12 @@
       background: var(--rojo-bg);
       border: 1px solid var(--rojo-borde);
       color: var(--rojo-texto);
+    }
+
+    .precio-amarillo {
+      background: var(--amarillo-bg);
+      border: 1px solid var(--amarillo-borde);
+      color: var(--amarillo-texto);
     }
 
     .dato-nota {
@@ -559,6 +571,7 @@
       <button type="button" class="tab-btn" data-tab="servicios" onclick="cambiarTab('servicios')">Servicios / Stock</button>
       <button type="button" class="tab-btn" data-tab="vendedores" onclick="cambiarTab('vendedores')">Vendedores</button>
       <button type="button" class="tab-btn" data-tab="proveedores" onclick="cambiarTab('proveedores')">Proveedores</button>
+      <button type="button" class="tab-btn" data-tab="deudas" onclick="cambiarTab('deudas')">Deudas</button>
     </nav>
 
     <!-- TAB 1: CLIENTES -->
@@ -783,6 +796,58 @@
         </section>
       </main>
     </div>
+
+    <!-- TAB 5: DEUDAS (RECORDATORIOS INDEPENDIENTES) -->
+    <div id="tabDeudas" style="display:none;">
+      <main class="layout-pc">
+        <aside class="panel">
+          <h2 id="titulo-form-deuda">Registrar deuda / recordatorio</h2>
+          <form id="formDeuda" onsubmit="guardarDeuda(event)">
+            <input type="hidden" id="editDeudaId" value="" />
+
+            <div class="campo">
+              <label for="deudaFecha">Fecha *</label>
+              <input type="date" id="deudaFecha" required />
+            </div>
+
+            <div class="campo">
+              <label for="deudaNombre">Nombre *</label>
+              <input type="text" id="deudaNombre" required list="listaDeudasSugeridos" placeholder="Ej. Juan Pérez" />
+              <datalist id="listaDeudasSugeridos"></datalist>
+            </div>
+
+            <div class="campo">
+              <label for="deudaServicio">Servicio</label>
+              <select id="deudaServicio" onchange="manejarCambioServicioDeuda()">
+                <option value="">Seleccionar servicio...</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="deudaImporte">Importe ($) *</label>
+              <input type="number" id="deudaImporte" step="0.01" required placeholder="Ej. 15000" />
+            </div>
+
+            <div class="campo">
+              <label for="deudaNota">Nota (opcional)</label>
+              <input type="text" id="deudaNota" placeholder="Ej. Paga el viernes" />
+            </div>
+
+            <button type="submit" class="btn-guardar" id="btnGuardarDeuda">Guardar Deuda</button>
+          </form>
+        </aside>
+
+        <section class="panel">
+          <div class="barra-superior-lista">
+            <div class="buscador">
+              <input type="search" id="buscadorDeudas" placeholder="Buscar deuda por nombre, servicio o nota..." oninput="renderizarDeudas()" />
+            </div>
+            <div class="total-box total-amarillo" id="infoTotalDeudas">Deudas: 0 | Total: $0</div>
+          </div>
+          <div class="clientes-lineas" id="listaDeudas"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script>
@@ -808,6 +873,7 @@
     let stockServicios = [];
     let vendedores = [];
     let proveedoresCompras = [];
+    let deudas = [];
     let serviciosDisponibles = [...SERVICIOS_BASE];
     let filtroActual = 'todos';
     let tabActual = 'clientes';
@@ -859,6 +925,7 @@
         stockServicios = [];
         vendedores = [];
         proveedoresCompras = [];
+        deudas = [];
         vistaApp.style.display = 'none';
         vistaLogin.style.display = 'block';
         return;
@@ -875,11 +942,12 @@
       cargandoDatos = true;
       renderizarTodo();
 
-      const [resClientes, resStock, resVendedores, resProveedores] = await Promise.all([
+      const [resClientes, resStock, resVendedores, resProveedores, resDeudas] = await Promise.all([
         sb.from('clientes').select('id, nombre, usuario, servicio, vencimiento, whatsapp, notas, created_at').order('created_at', { ascending: false }),
         sb.from('servicios_stock').select('id, servicio, creditos, created_at').order('servicio', { ascending: true }),
         sb.from('vendedores').select('id, nombre, servicio, creditos_asignados, precio_unit, precio, notas, created_at').order('created_at', { ascending: false }),
-        sb.from('proveedores_compras').select('id, fecha, proveedor, servicio, cantidad, precio_unit, precio, notas, created_at').order('fecha', { ascending: false }).order('created_at', { ascending: false })
+        sb.from('proveedores_compras').select('id, fecha, proveedor, servicio, cantidad, precio_unit, precio, notas, created_at').order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+        sb.from('deudas').select('id, fecha, nombre, servicio, importe, nota, created_at').order('fecha', { ascending: false }).order('created_at', { ascending: false })
       ]);
 
       cargandoDatos = false;
@@ -908,6 +976,12 @@
         proveedoresCompras = Array.isArray(resProveedores.data) ? resProveedores.data : [];
       }
 
+      if (resDeudas.error) {
+        alert('Error al cargar deudas: ' + resDeudas.error.message);
+      } else {
+        deudas = Array.isArray(resDeudas.data) ? resDeudas.data : [];
+      }
+
       cargarServicios();
       renderizarTodo();
     }
@@ -921,6 +995,7 @@
       document.getElementById('tabServicios').style.display = nuevaTab === 'servicios' ? 'block' : 'none';
       document.getElementById('tabVendedores').style.display = nuevaTab === 'vendedores' ? 'block' : 'none';
       document.getElementById('tabProveedores').style.display = nuevaTab === 'proveedores' ? 'block' : 'none';
+      document.getElementById('tabDeudas').style.display = nuevaTab === 'deudas' ? 'block' : 'none';
       renderizarTodo();
     }
 
@@ -929,6 +1004,7 @@
       renderizarStock();
       renderizarVendedores();
       renderizarProveedores();
+      renderizarDeudas();
     }
 
     function formatearPesos(valor) {
@@ -953,6 +1029,8 @@
       if (fVend && !fVend.value) fVend.value = obtenerFechaHoyISO();
       const fProv = document.getElementById('proveedorFecha');
       if (fProv && !fProv.value) fProv.value = obtenerFechaHoyISO();
+      const fDeuda = document.getElementById('deudaFecha');
+      if (fDeuda && !fDeuda.value) fDeuda.value = obtenerFechaHoyISO();
     }
 
     function obtenerEstiloServicio(nombreServicio) {
@@ -1011,9 +1089,10 @@
       stockServicios.forEach(s => registrar(s.servicio));
       vendedores.forEach(v => registrar(v.servicio));
       proveedoresCompras.forEach(p => registrar(p.servicio));
+      deudas.forEach(d => registrar(d.servicio));
 
       serviciosDisponibles = Array.from(vistos.values());
-      renderizarOpcionesServicio('');
+      renderizarOpcionesServicio(document.getElementById('servicio') ? document.getElementById('servicio').value : '');
       renderizarSelectsServiciosExtra();
     }
 
@@ -1061,10 +1140,12 @@
       const stockSel = document.getElementById('stockServicioSelect');
       const vendSel = document.getElementById('vendedorServicio');
       const provSel = document.getElementById('proveedorServicio');
+      const deudaSel = document.getElementById('deudaServicio');
 
       poblarSelectServicio(stockSel, stockSel ? stockSel.value : '');
       poblarSelectServicio(vendSel, vendSel ? vendSel.value : '');
       poblarSelectServicio(provSel, provSel ? provSel.value : '');
+      poblarSelectServicio(deudaSel, deudaSel ? deudaSel.value : '');
     }
 
     function pedirNuevoServicioYGuardar() {
@@ -1109,6 +1190,13 @@
 
     function manejarCambioServicioProveedor() {
       const select = document.getElementById('proveedorServicio');
+      if (!select || select.value !== '__nuevo_servicio__') return;
+      const creado = pedirNuevoServicioYGuardar();
+      select.value = creado || '';
+    }
+
+    function manejarCambioServicioDeuda() {
+      const select = document.getElementById('deudaServicio');
       if (!select || select.value !== '__nuevo_servicio__') return;
       const creado = pedirNuevoServicioYGuardar();
       select.value = creado || '';
@@ -1566,6 +1654,170 @@
             </div>
             <div class="fila-acciones">
               <button type="button" class="btn-eliminar" onclick="eliminarProveedorRegistro(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- TAB 5: DEUDAS (SOLO RECORDATORIO, NO TOCA STOCK NI FINANZAS) ---
+    async function guardarDeuda(event) {
+      event.preventDefault();
+      if (!sesionActual || !sesionActual.user) return;
+
+      const editId = document.getElementById('editDeudaId').value;
+      const fechaISO = normalizarFechaISO(document.getElementById('deudaFecha').value) || obtenerFechaHoyISO();
+      const nombre = document.getElementById('deudaNombre').value.trim();
+      const servicioSel = document.getElementById('deudaServicio').value;
+      const servicioFinal = servicioSel === '__nuevo_servicio__' ? '' : servicioSel.trim();
+      const importe = parseFloat(document.getElementById('deudaImporte').value) || 0;
+      const nota = document.getElementById('deudaNota').value.trim();
+
+      if (!nombre || !fechaISO) return;
+
+      const payload = {
+        fecha: fechaISO,
+        nombre,
+        servicio: servicioFinal,
+        importe,
+        nota
+      };
+
+      const btn = document.getElementById('btnGuardarDeuda');
+      btn.disabled = true;
+
+      try {
+        if (editId) {
+          const { error } = await sb
+            .from('deudas')
+            .update(payload)
+            .eq('id', editId);
+          if (error) {
+            alert('Error al actualizar deuda: ' + error.message);
+            return;
+          }
+        } else {
+          const { error } = await sb
+            .from('deudas')
+            .insert({ ...payload, user_id: sesionActual.user.id });
+          if (error) {
+            alert('Error al guardar deuda: ' + error.message);
+            return;
+          }
+        }
+
+        limpiarFormularioDeuda();
+        await cargarTodoDesdeNube();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function editarDeuda(idx) {
+      const d = deudas[idx];
+      if (!d) return;
+      document.getElementById('editDeudaId').value = d.id || '';
+      document.getElementById('deudaFecha').value = normalizarFechaISO(d.fecha) || obtenerFechaHoyISO();
+      document.getElementById('deudaNombre').value = d.nombre || '';
+      poblarSelectServicio(document.getElementById('deudaServicio'), d.servicio || '');
+      document.getElementById('deudaImporte').value = d.importe !== undefined && d.importe !== null ? d.importe : '';
+      document.getElementById('deudaNota').value = d.nota || '';
+      document.getElementById('titulo-form-deuda').textContent = 'Editar deuda';
+      document.getElementById('btnGuardarDeuda').textContent = 'Actualizar Deuda';
+      document.getElementById('deudaNombre').focus();
+    }
+
+    function limpiarFormularioDeuda() {
+      document.getElementById('formDeuda').reset();
+      document.getElementById('editDeudaId').value = '';
+      poblarSelectServicio(document.getElementById('deudaServicio'), '');
+      document.getElementById('titulo-form-deuda').textContent = 'Registrar deuda / recordatorio';
+      document.getElementById('btnGuardarDeuda').textContent = 'Guardar Deuda';
+      prepararFechasPorDefecto();
+    }
+
+    async function eliminarDeuda(idx) {
+      const d = deudas[idx];
+      if (!d || !d.id) return;
+      if (!confirm(`¿Eliminar la deuda de "${d.nombre}"?`)) return;
+
+      const { error } = await sb
+        .from('deudas')
+        .delete()
+        .eq('id', d.id);
+
+      if (error) {
+        alert('Error al eliminar deuda: ' + error.message);
+        return;
+      }
+
+      if (document.getElementById('editDeudaId').value === d.id) {
+        limpiarFormularioDeuda();
+      }
+      await cargarTodoDesdeNube();
+    }
+
+    function renderizarDeudas() {
+      prepararFechasPorDefecto();
+      const lista = document.getElementById('listaDeudas');
+      const info = document.getElementById('infoTotalDeudas');
+      const datalist = document.getElementById('listaDeudasSugeridos');
+      if (!lista || !info) return;
+
+      if (datalist) {
+        const nombresSugeridos = [
+          ...new Set([
+            ...deudas.map(d => d.nombre),
+            ...clientes.map(c => c.nombre),
+            ...vendedores.map(v => v.nombre)
+          ].filter(Boolean))
+        ];
+        datalist.innerHTML = nombresSugeridos.map(n => `<option value="${escaparHTML(n)}"></option>`).join('');
+      }
+
+      const consulta = (document.getElementById('buscadorDeudas')?.value || '').trim().toLowerCase();
+      const filtradas = deudas
+        .map((d, idx) => ({ deuda: d, idx }))
+        .filter(({ deuda }) => {
+          if (!consulta) return true;
+          const texto = [deuda.nombre, deuda.servicio, deuda.nota].join(' ').toLowerCase();
+          return texto.includes(consulta);
+        });
+
+      const totalImporte = filtradas.reduce((acc, item) => acc + (Number(item.deuda.importe) || 0), 0);
+      info.textContent = `Deudas: ${filtradas.length} | Total: ${formatearPesos(totalImporte)}`;
+
+      if (cargandoDatos) {
+        lista.innerHTML = `<div class="vacio">Cargando deudas desde la nube...</div>`;
+        return;
+      }
+
+      if (filtradas.length === 0) {
+        lista.innerHTML = `<div class="vacio">No hay deudas registradas para mostrar.<br>Usá el formulario de la izquierda para agregar un recordatorio.</div>`;
+        return;
+      }
+
+      lista.innerHTML = filtradas.map(({ deuda, idx }) => {
+        const fechaVisible = formatearFechaDDMMAAAA(deuda.fecha) || 'Sin fecha';
+        const srvEstilo = obtenerEstiloServicio(deuda.servicio);
+        const srvBadge = `<span class="servicio-pill" style="background:${srvEstilo.bg};border-color:${srvEstilo.border};color:${srvEstilo.text}">${escaparHTML(deuda.servicio || 'Sin servicio')}</span>`;
+        const notaTexto = String(deuda.nota || '').trim();
+        const notaHtml = notaTexto
+          ? `<span class="dato-nota" title="${escaparHTML(notaTexto)}">${escaparHTML(notaTexto)}</span>`
+          : '';
+
+        return `
+          <div class="cliente-fila estado-por-vencer">
+            <div class="fila-datos">
+              <span class="dato-fecha">${escaparHTML(fechaVisible)}</span>
+              <span class="dato-nombre" title="${escaparHTML(deuda.nombre)}">${escaparHTML(deuda.nombre)}</span>
+              ${srvBadge}
+              <span class="precio-pill precio-amarillo">${escaparHTML(formatearPesos(deuda.importe))}</span>
+              ${notaHtml}
+            </div>
+            <div class="fila-acciones">
+              <button type="button" class="btn-editar" onclick="editarDeuda(${idx})">Editar</button>
+              <button type="button" class="btn-eliminar" onclick="eliminarDeuda(${idx})">Eliminar</button>
             </div>
           </div>
         `;
